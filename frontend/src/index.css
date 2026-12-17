@@ -204,3 +204,16 @@ h1, h2, h3 {
   opacity: 0.09;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+
+/* sideways rows: swipe on touch, a thin scrollbar where there is a mouse */
+.row-scroll {
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  &::-webkit-scrollbar { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-plum) transparent;
+    &::-webkit-scrollbar { display: block; height: 6px; }
+    &::-webkit-scrollbar-thumb { background: var(--color-plum); border-radius: 999px; }
+  }
+}

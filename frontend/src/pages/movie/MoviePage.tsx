@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Clapperboard, Play, RotateCcw, Ticket } from 'lucide-react';
+import { Scroller } from '../../components/Scroller';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -205,9 +206,7 @@ export function MoviePage() {
             )}
             <WhereToWatch m={m} x={x} />
             {m.cast.actors.length > 0 && (
-              <section aria-labelledby="cast-title">
-                <h2 id="cast-title" className="mb-5 text-2xl sm:text-3xl">{t('movie.cast')}</h2>
-                <ul className="no-scrollbar -mx-[var(--gut)] flex gap-5 overflow-x-auto px-[var(--gut)] pb-2 lg:mx-0 lg:px-0">
+              <Scroller id="cast" title={t('movie.cast')} gap="gap-5">
                   {m.cast.actors.map((a) => {
                     const inner = (
                       <>
@@ -217,13 +216,12 @@ export function MoviePage() {
                       </>
                     );
                     return (
-                      <li key={`${a.name}-${a.character}`} className="w-28 shrink-0">
+                      <li key={`${a.name}-${a.character}`} className="w-28 shrink-0 snap-start">
                         {a.personId ? <Link to={`/people/${a.personId}`} viewTransition className="lift block rounded-2xl">{inner}</Link> : inner}
                       </li>
                     );
                   })}
-                </ul>
-              </section>
+              </Scroller>
             )}
             <Gallery x={x} title={m.title} />
             <Videos x={x} onPlay={(key) => { setVideoKey(key); setPlaying('trailer'); }} />

@@ -1,4 +1,5 @@
-import { ExternalLink, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Play } from 'lucide-react';
+import { Scroller } from '../../components/Scroller';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cover } from '../../components/Poster';
@@ -135,28 +136,50 @@ export function WhereToWatch({ m, x }: { m: MovieDetails; x: MovieExtras | null 
 
 export function Gallery({ x, title }: { x: MovieExtras | null; title: string }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState<string | null>(null);
-  if (!x?.gallery.length) return null;
+  const [open, setOpen] = useState<number | null>(null);
+  const stills = x?.gallery ?? [];
+  if (!stills.length) return null;
+  const step = (d: 1 | -1) => setOpen((i) => (i === null ? i : (i + d + stills.length) % stills.length));
   return (
-    <section aria-labelledby="gallery-title">
-      <h2 id="gallery-title" className="mb-5 text-2xl sm:text-3xl">{t('movie.stills')}</h2>
-      <ul className="no-scrollbar -mx-[var(--gut)] flex snap-x gap-3 overflow-x-auto px-[var(--gut)] pb-2 lg:mx-0 lg:px-0">
-        {x.gallery.map((g, i) => (
-          <li key={g} className="snap-start">
-            <button type="button" onClick={() => setOpen(g)} aria-label={t('movie.stillOf', { n: i + 1, title })} className="zoom-frame block overflow-hidden rounded-xl">
+    <>
+      <Scroller id="gallery" title={t('movie.stills')}>
+        {stills.map((g, i) => (
+          <li key={g} className="shrink-0 snap-start">
+            <button type="button" onClick={() => setOpen(i)} aria-label={t('movie.stillOf', { n: i + 1, title })} className="zoom-frame block overflow-hidden rounded-xl">
               <img src={g} alt="" loading="lazy" decoding="async" width={480} height={270} className="aspect-video w-[19rem] object-cover sm:w-[24rem]" />
             </button>
           </li>
         ))}
-      </ul>
-      {open && (
-        <div role="dialog" aria-modal="true" aria-label={t('movie.stills')} onClick={() => setOpen(null)} onKeyDown={(e) => e.key === 'Escape' && setOpen(null)}
-          className="fixed inset-0 z-50 grid animate-[page-in_.2s_ease-out] place-items-center bg-black/90 p-4">
-          <img src={open} alt="" className="max-h-full max-w-full rounded-xl" />
+      </Scroller>
+      {open !== null && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('movie.stills')}
+          onClick={() => setOpen(null)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setOpen(null);
+            if (e.key === 'ArrowRight') step(1);
+            if (e.key === 'ArrowLeft') step(-1);
+          }}
+          className="fixed inset-0 z-50 grid animate-[page-in_.2s_ease-out] place-items-center bg-black/90 p-4"
+        >
+          <img src={stills[open]} alt={t('movie.stillOf', { n: open + 1, title })} className="max-h-full max-w-full rounded-xl" onClick={(e) => e.stopPropagation()} />
+          <p className="absolute bottom-5 left-1/2 -translate-x-1/2 font-mono text-sm text-haze">{open + 1} / {stills.length}</p>
+          {stills.length > 1 && (
+            <>
+              <button type="button" onClick={(e) => { e.stopPropagation(); step(-1); }} aria-label={t('library.scrollBack')} className="absolute left-3 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-paper hover:bg-black/70">
+                <ChevronLeft aria-hidden="true" className="size-6" />
+              </button>
+              <button type="button" onClick={(e) => { e.stopPropagation(); step(1); }} aria-label={t('library.scrollOn')} className="absolute right-3 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-paper hover:bg-black/70">
+                <ChevronRight aria-hidden="true" className="size-6" />
+              </button>
+            </>
+          )}
           <button type="button" autoFocus onClick={() => setOpen(null)} className="btn btn-soft absolute right-4 top-4">{t('player.done')}</button>
         </div>
       )}
-    </section>
+    </>
   );
 }
 
@@ -165,11 +188,9 @@ export function Videos({ x, onPlay }: { x: MovieExtras | null; onPlay: (key: str
   const list = x?.videos ?? [];
   if (list.length < 2) return null;
   return (
-    <section aria-labelledby="videos-title">
-      <h2 id="videos-title" className="mb-5 text-2xl sm:text-3xl">{t('movie.videos')}</h2>
-      <ul className="no-scrollbar -mx-[var(--gut)] flex gap-3 overflow-x-auto px-[var(--gut)] pb-2 lg:mx-0 lg:px-0">
+    <Scroller id="videos" title={t('movie.videos')}>
         {list.map((v) => (
-          <li key={v.key} className="w-64 shrink-0">
+          <li key={v.key} className="w-64 shrink-0 snap-start">
             <button type="button" onClick={() => onPlay(v.key)} className="lift group block w-full text-left">
               <span className="zoom-frame relative block overflow-hidden rounded-xl">
                 <img src={`https://i.ytimg.com/vi/${v.key}/mqdefault.jpg`} alt="" loading="lazy" width={320} height={180} className="aspect-video w-full object-cover" />
@@ -182,8 +203,7 @@ export function Videos({ x, onPlay }: { x: MovieExtras | null; onPlay: (key: str
             </button>
           </li>
         ))}
-      </ul>
-    </section>
+    </Scroller>
   );
 }
 
