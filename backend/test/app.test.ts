@@ -38,6 +38,15 @@ describe.skipIf(!TEST_DB)('app basics', () => {
     expect(res.headers['x-powered-by']).toBeUndefined();
   });
 
+  it('reports errors as 200 + X-Error-Status for the web app only', async () => {
+    const soft = await request(t.app).get('/api/auth/me').set('X-Soft-Errors', '1');
+    expect(soft.status).toBe(200);
+    expect(soft.headers['x-error-status']).toBe('401');
+    expect(soft.body).toEqual({ error: 'Authentication required', status: 401 });
+    const hard = await request(t.app).get('/api/auth/me');
+    expect(hard.status).toBe(401);
+  });
+
   it('refuses state-changing requests from another site', async () => {
     const res = await request(t.app).post('/api/auth/logout').set('Origin', 'https://evil.example');
     expect(res.status).toBe(403);

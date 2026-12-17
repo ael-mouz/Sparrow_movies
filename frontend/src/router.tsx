@@ -1,13 +1,38 @@
 import { createBrowserRouter } from 'react-router';
+import { GuestOnly, RequireAuth } from './auth/RequireAuth';
 import { Layout } from './components/Layout';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { LoginPage } from './pages/auth/LoginPage';
+import { RegisterPage } from './pages/auth/RegisterPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { HomePage } from './pages/HomePage';
+import { LibraryPage } from './pages/LibraryPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { ProfilePage } from './pages/profile/ProfilePage';
+import { UserPage } from './pages/profile/UserPage';
 
 export const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: 'reset-password', element: <ResetPasswordPage /> },
+      {
+        element: <GuestOnly />,
+        children: [
+          { path: 'login', element: <LoginPage /> },
+          { path: 'register', element: <RegisterPage /> },
+          { path: 'forgot-password', element: <ForgotPasswordPage /> },
+        ],
+      },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: 'library', element: <LibraryPage /> },
+          { path: 'profile', element: <ProfilePage /> },
+          { path: 'users/:id', element: <UserPage /> },
+        ],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

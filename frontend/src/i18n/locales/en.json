@@ -1,10 +1,79 @@
 {
-  "nav": { "library": "Library", "login": "Log in", "logout": "Log out", "search": "Search for a movie" },
+  "nav": {
+    "library": "Library",
+    "login": "Log in",
+    "logout": "Log out",
+    "search": "Search for a movie",
+    "profile": "Your profile"
+  },
   "home": {
     "title": "Your private cinema",
     "subtitle": "Legally distributable films, streamed while they download. Host a room, hand out tickets, pick your seats.",
     "cta": "Enter the hall"
   },
-  "footer": { "rights": "© {{year}} Sparrow. Only royalty-free or legally distributable films." },
-  "status": { "api": "Server", "up": "online", "down": "offline" }
+  "footer": {
+    "rights": "© {{year}} Sparrow. Only royalty-free or legally distributable films."
+  },
+  "status": {
+    "api": "Server",
+    "up": "online",
+    "down": "offline"
+  },
+  "auth": {
+    "loginTitle": "Welcome back",
+    "registerTitle": "Get your ticket",
+    "forgotTitle": "Forgot your password?",
+    "resetTitle": "Choose a new password",
+    "username": "Username",
+    "password": "Password",
+    "email": "Email",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "confirm": "Confirm password",
+    "newPassword": "New password",
+    "login": "Log in",
+    "register": "Create account",
+    "forgot": "Forgot password?",
+    "or": "or",
+    "continueWith": "Continue with {{provider}}",
+    "noAccount": "New here?",
+    "haveAccount": "Already have an account?",
+    "badCredentials": "Wrong username or password.",
+    "forgotHelp": "Enter your email and we'll send you a link to choose a new password.",
+    "sendLink": "Send reset link",
+    "forgotSent": "If an account uses this email, a reset link is on its way. It works for one hour.",
+    "resetInvalid": "This reset link is invalid or has expired.",
+    "savePassword": "Save password",
+    "oauthErrors": {
+      "oauth_failed": "Sign-in with this provider failed. Try again.",
+      "oauth_denied": "Sign-in was cancelled or could not be verified.",
+      "no_email": "This provider didn't share an email address, so we can't create your account.",
+      "email_taken": "An account already uses this email. Log in with your password instead."
+    }
+  },
+  "validation": {
+    "email": "Enter a valid email.",
+    "username": "3 to 30 letters, numbers, dots, dashes or underscores.",
+    "name": "Letters, spaces, apostrophes and hyphens only (max 50).",
+    "password": "At least 8 characters, with letters and numbers.",
+    "required": "Required.",
+    "confirm": "Passwords don't match."
+  },
+  "profile": {
+    "title": "Your profile",
+    "changeAvatar": "Change picture",
+    "removeAvatar": "Remove",
+    "avatarType": "Use a JPEG, PNG, WebP or GIF image.",
+    "avatarSize": "The image must be 2 MB or less.",
+    "saved": "Saved.",
+    "language": "Preferred language",
+    "changePassword": "Change password",
+    "currentPassword": "Current password",
+    "save": "Save changes",
+    "notFound": "This user doesn't exist.",
+    "memberSince": "Member since {{date}}"
+  },
+  "library": {
+    "soon": "The film library opens in the next phase."
+  }
 }
