@@ -20,6 +20,8 @@ const schema = z.object({
   GITHUB_CLIENT_ID: optional,
   GITHUB_CLIENT_SECRET: optional,
 
+  /** dev only: extra hosts .torrent files may come from (comma separated); ignored in production */
+  DEV_TORRENT_HOSTS: optional,
   TMDB_API_KEY: optional,
   OPENSUBTITLES_API_KEY: optional,
 

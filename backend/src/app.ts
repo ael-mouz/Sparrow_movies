@@ -58,7 +58,11 @@ export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, 
   );
   const downloads = new DownloadManager(db, {
     storageDir: env.STORAGE_DIR,
-    allowedTorrentHosts: torrentHosts ?? ['archive.org', 'legittorrents.info'],
+    allowedTorrentHosts: torrentHosts ?? [
+      'archive.org',
+      'legittorrents.info',
+      ...(env.NODE_ENV !== 'production' && env.DEV_TORRENT_HOSTS ? env.DEV_TORRENT_HOSTS.split(',').map((h) => h.trim()) : []),
+    ],
     noTrackers,
   });
   const stream = streamRoutes({

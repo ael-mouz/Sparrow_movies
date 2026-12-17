@@ -120,7 +120,17 @@
     "preparing": "Préparation du projecteur… le téléchargement démarre.",
     "unavailable": "Ce film ne peut pas être diffusé pour le moment. Réessayez plus tard.",
     "seek": "Position",
-    "status": "{{progress}} % téléchargés sur le serveur · {{peers}} pairs"
+    "status": "{{progress}} % téléchargés sur le serveur · {{peers}} pairs",
+    "view": "Vue cinéma",
+    "views": {
+      "screen": "Écran",
+      "2d": "Cinéma 2D",
+      "3d": "Cinéma 3D"
+    },
+    "loading3d": "Construction de la salle…",
+    "drag": "Glissez pour regarder autour",
+    "play": "Lecture",
+    "pause": "Pause"
   },
   "apiClients": {
     "title": "Accès API",

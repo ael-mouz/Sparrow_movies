@@ -120,7 +120,17 @@
     "preparing": "Preparing the projector… the download is starting.",
     "unavailable": "This film can't be streamed right now. Try again later.",
     "seek": "Position",
-    "status": "{{progress}}% downloaded on the server · {{peers}} peers"
+    "status": "{{progress}}% downloaded on the server · {{peers}} peers",
+    "view": "Cinema view",
+    "views": {
+      "screen": "Screen",
+      "2d": "2D cinema",
+      "3d": "3D cinema"
+    },
+    "loading3d": "Building the hall…",
+    "drag": "Drag to look around",
+    "play": "Play",
+    "pause": "Pause"
   },
   "apiClients": {
     "title": "API access",
