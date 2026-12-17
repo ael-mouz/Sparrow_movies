@@ -24,6 +24,9 @@ import type { MovieSource } from './movies/sources/types.js';
 import { DownloadManager } from './stream/manager.js';
 import { openSubtitles } from './stream/opensubtitles.js';
 import { streamRoutes } from './stream/routes.js';
+import { RoomHub } from './rooms/realtime.js';
+import { RoomsRepo } from './rooms/repo.js';
+import { roomRoutes } from './rooms/routes.js';
 import { UsersRepo } from './users/repo.js';
 import { multerErrors, userRoutes } from './users/routes.js';
 
@@ -73,6 +76,8 @@ export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, 
   });
   app.use(stream.internal);
   const clients = new ApiClientsRepo(db);
+  const rooms = new RoomsRepo(db);
+  const hub = new RoomHub(rooms, sessions, async (id) => (await users.byId(id))?.username, [new URL(env.PUBLIC_URL).origin]);
 
   app.get('/api/health', async (_req, res) => {
     let database = 'up';
@@ -94,8 +99,9 @@ export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, 
   app.use('/api', movieRoutes({ movies, comments, library, subtitlesFor: (id) => downloads.subtitleLanguages(id) }));
   app.use('/api', stream.api);
   app.use('/api', apiClientRoutes(clients));
+  app.use('/api', roomRoutes({ rooms, movies, sessions, hub }));
 
   app.use(notFound);
   app.use(errorHandler);
-  return { app, library, downloads, setPort: stream.setPort };
+  return { app, library, downloads, hub, setPort: stream.setPort };
 }

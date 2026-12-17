@@ -4,7 +4,8 @@
     "login": "Connexion",
     "logout": "Déconnexion",
     "search": "Rechercher un film",
-    "profile": "Votre profil"
+    "profile": "Votre profil",
+    "rooms": "Salles"
   },
   "home": {
     "title": "Votre cinéma privé",
@@ -114,7 +115,8 @@
     "edit": "Modifier",
     "delete": "Supprimer",
     "save": "Enregistrer",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "hostRoom": "Organiser une séance privée"
   },
   "player": {
     "preparing": "Préparation du projecteur… le téléchargement démarre.",
@@ -130,7 +132,10 @@
     "loading3d": "Construction de la salle…",
     "drag": "Glissez pour regarder autour",
     "play": "Lecture",
-    "pause": "Pause"
+    "pause": "Pause",
+    "followHost": "L'hôte contrôle la lecture",
+    "mute": "Couper le son",
+    "unmute": "Remettre le son"
   },
   "apiClients": {
     "title": "Accès API",
@@ -139,5 +144,70 @@
     "secretOnce": "Copiez le secret maintenant : il ne sera plus affiché.",
     "revoke": "Révoquer",
     "none": "Aucun client API pour l'instant."
+  },
+  "rooms": {
+    "title": "Vos salles privées",
+    "empty": "Aucune salle pour l'instant. Ouvrez un film pour en créer une, ou demandez une invitation à un ami.",
+    "host": "Organisée par {{name}}",
+    "youHost": "Vous organisez",
+    "startsAt": "Début {{date}}",
+    "open": "Entrer",
+    "createTitle": "Organiser une séance privée",
+    "name": "Nom de la salle",
+    "namePlaceholder": "Classiques du vendredi",
+    "startsAtLabel": "Heure de début (facultatif)",
+    "create": "Créer la salle",
+    "cancel": "Annuler",
+    "nameRequired": "Donnez un nom à la salle",
+    "ticket": "Billet",
+    "admit": "Entrée pour une personne",
+    "seat": "Siège",
+    "noSeat": "Choisissez un siège libre dans la salle",
+    "pickSeat": "Cliquez sur un siège libre pour vous y asseoir.",
+    "seatTaken": "Quelqu'un vient de prendre ce siège.",
+    "invite": "Lien d'invitation",
+    "copy": "Copier le lien",
+    "copied": "Copié",
+    "newInvite": "Nouveau lien",
+    "newInviteHelp": "Un nouveau lien désactive l'ancien.",
+    "guests": "Invités",
+    "online": "en ligne",
+    "remove": "Retirer",
+    "leave": "Quitter la salle",
+    "delete": "Supprimer la salle",
+    "confirmDelete": "Supprimer cette salle pour tout le monde ?",
+    "removed": "L'hôte vous a retiré de cette salle.",
+    "closed": "L'hôte a fermé cette salle.",
+    "notFound": "Cette salle n'existe pas ou vous n'avez pas de billet.",
+    "connecting": "Connexion à la salle…",
+    "offline": "Reconnexion…",
+    "chat": "Discussion",
+    "chatPlaceholder": "Écrivez quelque chose…",
+    "send": "Envoyer",
+    "noMessages": "Pas encore de messages.",
+    "syncBlocked": "Votre navigateur a mis le film en pause jusqu'à votre clic.",
+    "syncNow": "Rejoindre la séance",
+    "call": "Appel",
+    "joinVoice": "Rejoindre avec le micro",
+    "joinVideo": "Rejoindre avec la caméra",
+    "leaveCall": "Quitter l'appel",
+    "micOff": "Couper le micro",
+    "micOn": "Activer le micro",
+    "camOff": "Couper la caméra",
+    "camOn": "Activer la caméra",
+    "callEmpty": "Personne n'est encore dans l'appel.",
+    "mediaDenied": "Votre micro ou votre caméra n'est pas disponible.",
+    "callFull": "L'appel est complet.",
+    "you": "Vous"
+  },
+  "join": {
+    "title": "Vous êtes invité",
+    "by": "{{name}} vous invite à regarder",
+    "guests_one": "{{count}} invité pour l'instant",
+    "guests_other": "{{count}} invités pour l'instant",
+    "take": "Prendre mon billet",
+    "enter": "Entrer dans la salle",
+    "full": "Cette salle est complète.",
+    "invalid": "Cette invitation n'est plus valide."
   }
 }

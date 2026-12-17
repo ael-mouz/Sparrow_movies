@@ -7,6 +7,7 @@ import { Cover, Rating } from '../../components/Poster';
 import { api } from '../../lib/api';
 import type { MovieDetails } from '../../lib/types';
 import { Comments } from './Comments';
+import { CreateRoomForm } from '../rooms/CreateRoomForm';
 import { Player } from './Player';
 
 export function MoviePage() {
@@ -14,6 +15,7 @@ export function MoviePage() {
   const { id = '' } = useParams();
   const me = useMe().data;
   const [playing, setPlaying] = useState(false);
+  const [hosting, setHosting] = useState(false);
   const movie = useQuery({ queryKey: ['movie', id], queryFn: () => api<MovieDetails>(`/movies/${encodeURIComponent(id)}`), retry: false });
 
   if (movie.isPending) return <div className="mx-auto my-8 h-96 w-full max-w-6xl animate-pulse rounded-2xl bg-white/5" />;
@@ -52,12 +54,20 @@ export function MoviePage() {
                 ))}
               </ul>
             )}
-            {!playing && (
-              <button type="button" onClick={() => setPlaying(true)}
-                className="mt-auto flex w-fit items-center gap-2 rounded-full bg-curtain px-6 py-3 font-medium shadow-lg shadow-curtain/30 hover:bg-curtain-light">
-                <span aria-hidden="true">▶</span> {m.watched ? t('movie.watchAgain') : t('movie.watch')}
-              </button>
-            )}
+            <div className="mt-auto flex flex-wrap gap-3">
+              {!playing && (
+                <button type="button" onClick={() => setPlaying(true)}
+                  className="flex w-fit items-center gap-2 rounded-full bg-curtain px-6 py-3 font-medium shadow-lg shadow-curtain/30 hover:bg-curtain-light">
+                  <span aria-hidden="true">▶</span> {m.watched ? t('movie.watchAgain') : t('movie.watch')}
+                </button>
+              )}
+              {!hosting && (
+                <button type="button" onClick={() => setHosting(true)} className="glass flex w-fit items-center gap-2 rounded-full px-6 py-3 font-medium hover:bg-white/10">
+                  <span aria-hidden="true">🎟</span> {t('movie.hostRoom')}
+                </button>
+              )}
+            </div>
+            {hosting && <CreateRoomForm movieId={m.id} movieTitle={m.title} onCancel={() => setHosting(false)} />}
           </div>
         </div>
       </section>

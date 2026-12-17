@@ -11,6 +11,9 @@ import { MoviePage } from './pages/movie/MoviePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ProfilePage } from './pages/profile/ProfilePage';
 import { UserPage } from './pages/profile/UserPage';
+import { JoinPage } from './pages/rooms/JoinPage';
+import { RoomPage } from './pages/rooms/RoomPage';
+import { RoomsPage } from './pages/rooms/RoomsPage';
 
 export const router = createBrowserRouter([
   {
@@ -33,6 +36,9 @@ export const router = createBrowserRouter([
           { path: 'movies/:id', element: <MoviePage /> },
           { path: 'profile', element: <ProfilePage /> },
           { path: 'users/:id', element: <UserPage /> },
+          { path: 'rooms', element: <RoomsPage /> },
+          { path: 'rooms/:id', element: <RoomPage /> },
+          { path: 'join/:code', element: <JoinPage /> },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

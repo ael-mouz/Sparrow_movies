@@ -23,16 +23,18 @@ export async function testApp(extraEnv: Record<string, string> = {}, sources: Mo
   const storage = await mkdtemp(path.join(os.tmpdir(), 'hypertube-'));
   const env = loadEnv({ ...process.env, PUBLIC_URL: ORIGIN, STORAGE_DIR: storage, ...extraEnv });
   const mailer = memoryMailer();
-  const { app, library, downloads, setPort } = createApp({ env, db, mailer, sources, torrentHosts, noTrackers: true });
+  const { app, library, downloads, hub, setPort } = createApp({ env, db, mailer, sources, torrentHosts, noTrackers: true });
   return {
     app,
     library,
     downloads,
+    hub,
     setPort,
     db,
     mailer,
     env,
     async close() {
+      hub.close();
       await downloads.stopAll();
       await db.end();
       await admin.query(`DROP SCHEMA ${schema} CASCADE`);

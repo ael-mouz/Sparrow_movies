@@ -78,6 +78,9 @@ export function Header() {
 
       {me ? (
         <>
+          <Link to="/rooms" className="glass hidden shrink-0 rounded-full px-4 py-2 text-sm font-medium hover:bg-white/10 sm:block">
+            🎟 {t('nav.rooms')}
+          </Link>
           <Link to="/profile" className="shrink-0 rounded-full" aria-label={t('nav.profile')}>
             <Avatar url={me.avatarUrl} name={me.username} size={36} />
           </Link>
