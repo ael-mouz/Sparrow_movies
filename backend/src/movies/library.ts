@@ -4,6 +4,8 @@ import type { MovieSource } from './sources/types.js';
 
 const SEARCH_CACHE_MS = 10 * 60_000;
 const CATALOG_REFRESH_MS = 6 * 60 * 60_000;
+/** How long to wait before looking for unmatched films again once all are matched. */
+const IDLE_MS = 30 * 60_000;
 const CATALOG_PAGES = 3;
 const SOURCE_WAIT_MS = 1500;
 
@@ -15,6 +17,8 @@ export class Library {
   private readonly searched = new Map<string, number>();
   private timers: NodeJS.Timeout[] = [];
   private enriching = false;
+  /** Nothing left to enrich: stay quiet until then so the database can sleep. */
+  private idleUntil = 0;
 
   constructor(
     private readonly repo: MoviesRepo,
@@ -41,6 +45,7 @@ export class Library {
         this.sources.map(async (s) => {
           try {
             await this.repo.upsertMany(await s.popular(page));
+          this.idleUntil = 0;
           } catch (err) {
             this.log(`catalog: ${s.name} page ${page} unavailable (${(err as Error).message})`);
           }
@@ -56,6 +61,7 @@ export class Library {
       try {
         const films = [...(await this.tmdb.list(list, 1)), ...(await this.tmdb.list(list, 2))];
         await this.repo.upsertMany(films);
+        this.idleUntil = 0;
         await this.repo.setList(list, films);
       } catch (err) {
         this.log(`tmdb ${list}: ${(err as Error).message}`);
@@ -73,6 +79,7 @@ export class Library {
       this.sources.map(async (s) => {
         try {
           await this.repo.upsertMany(await s.search(term, page));
+          this.idleUntil = 0;
         } catch (err) {
           this.log(`search: ${s.name} unavailable (${(err as Error).message})`);
         }
@@ -96,10 +103,12 @@ export class Library {
   }
 
   private async enrichSome(): Promise<void> {
-    if (this.enriching) return;
+    if (this.enriching || Date.now() < this.idleUntil) return;
     this.enriching = true;
     try {
-      for (const m of await this.repo.needingEnrichment(15)) {
+      const batch = await this.repo.needingEnrichment(15);
+      if (batch.length === 0) this.idleUntil = Date.now() + IDLE_MS;
+      for (const m of batch) {
         await this.enrich(m);
         await new Promise((r) => setTimeout(r, 300));
       }
