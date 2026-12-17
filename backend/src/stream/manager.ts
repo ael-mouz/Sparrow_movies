@@ -173,7 +173,7 @@ export class DownloadManager {
     const { rows } = await this.db.query<{ language: string }>(
       `INSERT INTO subtitle_lookups (movie_id, language) SELECT $1, unnest($2::text[])
        ON CONFLICT (movie_id, language) DO UPDATE SET checked_at = now()
-         WHERE subtitle_lookups.checked_at < now() - interval '7 days'
+         WHERE subtitle_lookups.checked_at < now() - interval '1 day'
        RETURNING language`,
       [movieId, langs],
     );

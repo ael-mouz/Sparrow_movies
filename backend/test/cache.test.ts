@@ -18,10 +18,10 @@ describe.skipIf(!TEST_DB)('restart-safe caches', () => {
     expect(await t.downloads.subtitleLanguages(movieId)).toEqual(['fr']);
   });
 
-  it('asks the online service once a week per language', async () => {
+  it('asks the online service once a day per language', async () => {
     expect(await t.downloads.claimLookups(movieId, ['en', 'fr'])).toEqual(['en', 'fr']);
     expect(await t.downloads.claimLookups(movieId, ['en', 'es'])).toEqual(['es']);
-    await t.db.query(`UPDATE subtitle_lookups SET checked_at = now() - interval '8 days' WHERE language = 'en'`);
+    await t.db.query(`UPDATE subtitle_lookups SET checked_at = now() - interval '25 hours' WHERE language = 'en'`);
     expect(await t.downloads.claimLookups(movieId, ['en'])).toEqual(['en']);
   });
 
