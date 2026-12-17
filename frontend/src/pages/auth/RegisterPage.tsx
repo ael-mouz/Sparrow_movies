@@ -61,9 +61,9 @@ export function RegisterPage() {
         <Field label={t('auth.confirm')} name="confirm" type="password" autoComplete="new-password" maxLength={128} error={err('confirm')} />
         <SubmitButton busy={register.isPending}>{t('auth.register')}</SubmitButton>
       </form>
-      <p className="mt-6 text-center text-sm text-white/70">
+      <p className="mt-7 text-center text-sm text-haze">
         {t('auth.haveAccount')}{' '}
-        <Link to="/login" className="font-medium text-white underline">
+        <Link to="/login" className="font-bold text-paper hover:text-lamp">
           {t('auth.login')}
         </Link>
       </p>

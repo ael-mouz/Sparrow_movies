@@ -3,7 +3,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ME_KEY, useMe, type Me } from '../../auth/useAuth';
 import { Avatar } from '../../components/Avatar';
-import { Alert, Field, FormCard, SubmitButton } from '../../components/form';
+import { Alert, Field, SubmitButton } from '../../components/form';
 import { api } from '../../lib/api';
 import { check, rules, type Errors } from '../../lib/validation';
 import { ApiClients } from './ApiClients';
@@ -70,25 +70,27 @@ export function ProfilePage() {
   const err = (k: string) => (errors[k] ? t(errors[k]) : undefined);
 
   return (
-    <>
-    <FormCard title={t('profile.title')}>
-      <div className="mb-6 flex items-center gap-4">
-        <Avatar url={me.avatarUrl} name={me.username} size={72} />
+    <section className="mx-auto w-full max-w-3xl px-5 pt-8">
+      <div className="flex flex-wrap items-center gap-6">
+        <Avatar url={me.avatarUrl} name={me.username} size={96} />
+        <div className="flex min-w-0 flex-col gap-3">
+          <h1 className="font-display text-4xl font-extrabold">{t('profile.title')}</h1>
         <div className="flex flex-wrap gap-2">
-          <label className="glass cursor-pointer rounded-full px-4 py-2 text-sm hover:bg-white/10">
+          <label className="btn btn-sm btn-soft focus-within:outline-2 focus-within:outline-lamp">
             {t('profile.changeAvatar')}
             <input type="file" accept={AVATAR_TYPES.join(',')} className="sr-only" onChange={onAvatar} />
           </label>
           {me.avatarUrl && (
-            <button type="button" className="rounded-full px-4 py-2 text-sm text-white/70 underline" onClick={() => avatar.mutate(null)}>
+            <button type="button" className="btn btn-sm btn-quiet" onClick={() => avatar.mutate(null)}>
               {t('profile.removeAvatar')}
             </button>
           )}
         </div>
+        </div>
       </div>
       {(avatarError || avatar.error) && <Alert>{avatarError ?? avatar.error?.message}</Alert>}
 
-      <form noValidate onSubmit={onSubmit} className="mt-4 flex flex-col gap-4">
+      <form noValidate onSubmit={onSubmit} className="panel mt-8 flex flex-col gap-5 p-6 sm:p-8">
         {save.error && <Alert>{save.error.message}</Alert>}
         {save.isSuccess && <Alert tone="ok">{t('profile.saved')}</Alert>}
         <Field label={t('auth.email')} name="email" type="email" defaultValue={me.email} maxLength={254} error={err('email')} />
@@ -97,17 +99,17 @@ export function ProfilePage() {
           <Field label={t('auth.firstName')} name="firstName" defaultValue={me.firstName} maxLength={50} error={err('firstName')} />
           <Field label={t('auth.lastName')} name="lastName" defaultValue={me.lastName} maxLength={50} error={err('lastName')} />
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="f-language" className="text-sm text-white/80">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="f-language" className="text-sm font-semibold text-paper/85">
             {t('profile.language')}
           </label>
-          <select id="f-language" name="language" defaultValue={me.language} className="rounded-xl border border-white/20 bg-hall px-4 py-2.5">
+          <select id="f-language" name="language" defaultValue={me.language} className="field cursor-pointer">
             <option value="en">English</option>
             <option value="fr">Français</option>
           </select>
         </div>
-        <fieldset className="flex min-w-0 flex-col gap-4 rounded-xl border border-white/10 p-4">
-          <legend className="px-2 text-sm text-white/70">{t('profile.changePassword')}</legend>
+        <fieldset className="mt-2 flex min-w-0 flex-col gap-4 border-t border-line pt-6">
+          <legend className="float-left mb-1 font-display text-lg font-bold">{t('profile.changePassword')}</legend>
           {me.hasPassword && (
             <Field label={t('profile.currentPassword')} name="currentPassword" type="password" autoComplete="current-password" maxLength={128} />
           )}
@@ -115,8 +117,7 @@ export function ProfilePage() {
         </fieldset>
         <SubmitButton busy={save.isPending}>{t('profile.save')}</SubmitButton>
       </form>
-    </FormCard>
-    <ApiClients />
-    </>
+      <ApiClients />
+    </section>
   );
 }

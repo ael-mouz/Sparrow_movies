@@ -7,9 +7,12 @@ export interface SourceMovie {
   summary: string | null;
   coverUrl: string | null;
   genres: string[];
-  torrentUrl: string;
+  /** null: nothing to stream, only the trailer */
+  torrentUrl: string | null;
   /** downloads, seeders… whatever the source ranks by; higher is more popular */
   popularity: number;
+  tmdbId?: number;
+  releaseDate?: string | null;
 }
 
 export interface MovieSource {

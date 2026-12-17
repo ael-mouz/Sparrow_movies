@@ -1,4 +1,4 @@
-import type { Tmdb } from './metadata/tmdb.js';
+import { TMDB_LISTS, type Tmdb, type TmdbList } from './metadata/tmdb.js';
 import type { LibraryQuery, MovieRow, MoviesRepo } from './repo.js';
 import type { MovieSource } from './sources/types.js';
 
@@ -34,6 +34,7 @@ export class Library {
   }
 
   async refreshCatalog(): Promise<void> {
+    await this.refreshLists();
     for (let page = 1; page <= CATALOG_PAGES; page++) {
       await Promise.all(
         this.sources.map(async (s) => {
@@ -44,6 +45,20 @@ export class Library {
           }
         }),
       );
+    }
+  }
+
+  /** TMDb's lists of films in cinemas, coming soon and popular (two pages each). */
+  async refreshLists(): Promise<void> {
+    if (!this.tmdb) return;
+    for (const list of Object.keys(TMDB_LISTS) as TmdbList[]) {
+      try {
+        const films = [...(await this.tmdb.list(list, 1)), ...(await this.tmdb.list(list, 2))];
+        await this.repo.upsertMany(films);
+        await this.repo.setList(list, films);
+      } catch (err) {
+        this.log(`tmdb ${list}: ${(err as Error).message}`);
+      }
     }
   }
 
@@ -72,7 +87,7 @@ export class Library {
   async enrich(movie: MovieRow): Promise<void> {
     if (!this.tmdb || movie.enriched_at) return;
     try {
-      await this.repo.applyEnrichment(movie.id, await this.tmdb.find(movie.title, movie.year));
+      await this.repo.applyEnrichment(movie.id, await this.tmdb.find(movie.title, movie.year, movie.tmdb_id));
     } catch (err) {
       this.log(`tmdb: ${(err as Error).message}`);
     }

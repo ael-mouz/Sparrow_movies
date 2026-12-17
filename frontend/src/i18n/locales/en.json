@@ -1,24 +1,25 @@
 {
   "nav": {
-    "library": "Library",
+    "library": "Browse",
     "login": "Log in",
     "logout": "Log out",
-    "search": "Search for a movie",
+    "search": "Search films",
     "profile": "Your profile",
     "rooms": "Rooms"
   },
   "home": {
-    "title": "Your private cinema",
-    "subtitle": "Legally distributable films, streamed while they download. Host a room, hand out tickets, pick your seats.",
-    "cta": "Enter the hall"
+    "title": "Your own cinema, any night.",
+    "subtitle": "Pick a film, take a seat in a warm, dark hall, and watch it alone or with friends you invite.",
+    "cta": "Create a free account",
+    "p1": "Sit where you like",
+    "p1Text": "Watch on a clean full screen, or from a seat inside a 3D auditorium where you can look around.",
+    "p2": "Invite with a ticket",
+    "p2Text": "Host a private screening, send the link, and everyone picks a seat in the same hall.",
+    "p3": "Talk through it",
+    "p3Text": "Chat, or switch on your mic and camera while the film plays in sync for everyone."
   },
   "footer": {
-    "rights": "© {{year}} Sparrow. Only royalty-free or legally distributable films."
-  },
-  "status": {
-    "api": "Server",
-    "up": "online",
-    "down": "offline"
+    "rights": "© {{year}} Sparrow"
   },
   "auth": {
     "loginTitle": "Welcome back",
@@ -77,7 +78,7 @@
   "library": {
     "popular": "Popular now",
     "resultsFor": "Results for “{{q}}”",
-    "filters": "Sort and filter",
+    "filters": "Filters",
     "sortBy": "Sort by",
     "order": "Order",
     "orderDefault": "Default order",
@@ -97,6 +98,20 @@
       "name": "Name",
       "year": "Year",
       "rating": "Rating"
+    },
+    "clear": "Clear filters",
+    "unknownYear": "Year unknown",
+    "fullFilm": "Full film",
+    "trailer": "Trailer",
+    "onlyFull": "Full films only",
+    "everything": "All films",
+    "scrollBack": "Scroll back",
+    "scrollOn": "Scroll on",
+    "rows": {
+      "now_playing": "Now in cinemas",
+      "free": "Free to watch in full",
+      "upcoming": "Coming soon",
+      "popular": "Popular this week"
     }
   },
   "movie": {
@@ -106,7 +121,7 @@
     "director": "Director",
     "producers": "Producers",
     "subtitles": "Subtitles",
-    "cast": "Main cast",
+    "cast": "Cast",
     "watch": "Watch",
     "watchAgain": "Watch again",
     "comments": "Comments",
@@ -116,26 +131,37 @@
     "delete": "Delete",
     "save": "Save",
     "cancel": "Cancel",
-    "hostRoom": "Host a private room"
+    "hostRoom": "Watch together",
+    "details": "More info",
+    "watchTrailer": "Watch trailer",
+    "trailer": "Trailer",
+    "trailerOf": "Trailer for {{title}}",
+    "trailerOnly": "Only the trailer is available here. The full film is not legally free to stream."
   },
   "player": {
-    "preparing": "Preparing the projector… the download is starting.",
+    "preparing": "Starting the projector…",
     "unavailable": "This film can't be streamed right now. Try again later.",
     "seek": "Position",
-    "status": "{{progress}}% downloaded on the server · {{peers}} peers",
+    "status": "{{progress}}% on the server, {{peers}} peers",
     "view": "Cinema view",
     "views": {
       "screen": "Screen",
-      "2d": "2D cinema",
-      "3d": "3D cinema"
+      "3d": "Cinema"
     },
     "loading3d": "Building the hall…",
-    "drag": "Drag to look around",
+    "drag": "Drag to look around. Double-click to face the screen.",
     "play": "Play",
     "pause": "Pause",
     "followHost": "The host controls playback",
     "mute": "Mute",
-    "unmute": "Unmute"
+    "unmute": "Unmute",
+    "buffering": "Loading the film… {{progress}}% ready",
+    "dragOrSeat": "Drag to look around. Click a free seat to sit there.",
+    "close": "Back to the film page",
+    "subtitles": "Subtitles",
+    "off": "Off",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen"
   },
   "apiClients": {
     "title": "API access",
@@ -146,13 +172,13 @@
     "none": "No API clients yet."
   },
   "rooms": {
-    "title": "Your watch rooms",
-    "empty": "No rooms yet. Open a film and host one, or ask a friend for an invitation.",
+    "title": "Watch rooms",
+    "empty": "No rooms yet. Open any film and choose Watch together, or ask a friend for their invite link.",
     "host": "Hosted by {{name}}",
     "youHost": "You host",
     "startsAt": "Starts {{date}}",
-    "open": "Enter",
-    "createTitle": "Host a private room",
+    "open": "Enter the room",
+    "createTitle": "Watch together",
     "name": "Room name",
     "namePlaceholder": "Friday night classics",
     "startsAtLabel": "Start time (optional)",
@@ -163,10 +189,10 @@
     "admit": "Admit one",
     "seat": "Seat",
     "noSeat": "Pick a free seat in the hall",
-    "pickSeat": "Click a free seat to sit there.",
+    "pickSeat": "Pick a free seat here, or click one in the Cinema view.",
     "seatTaken": "Someone just took that seat.",
     "invite": "Invitation link",
-    "copy": "Copy link",
+    "copy": "Copy invite link",
     "copied": "Copied",
     "newInvite": "New link",
     "newInviteHelp": "A new link makes the old one stop working.",
@@ -198,7 +224,18 @@
     "callEmpty": "Nobody is in the call yet.",
     "mediaDenied": "Your microphone or camera is not available.",
     "callFull": "The call is full.",
-    "you": "You"
+    "you": "You",
+    "intro": "Private screenings you host or were invited to. Everyone in a room watches in sync.",
+    "findFilm": "Find a film",
+    "createHelp": "You get an invite link to share. Guests pick their own seats.",
+    "seats": "Seats",
+    "screen": "Screen",
+    "sitAt": "Sit at {{seat}}",
+    "legendYou": "You",
+    "legendTaken": "Taken",
+    "legendFree": "Free",
+    "panels": "Room panels",
+    "hostBadge": "host"
   },
   "join": {
     "title": "You're invited",
@@ -209,5 +246,9 @@
     "enter": "Enter the room",
     "full": "This room is full.",
     "invalid": "This invitation is not valid anymore."
+  },
+  "notFound": {
+    "title": "This screening doesn't exist.",
+    "back": "Back to Sparrow"
   }
 }

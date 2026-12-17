@@ -43,7 +43,7 @@ export function LoginPage() {
         {login.error && <Alert>{login.error instanceof ApiError && login.error.status === 401 ? t('auth.badCredentials') : login.error.message}</Alert>}
         <Field label={t('auth.username')} name="username" autoComplete="username" maxLength={30} error={errors.username && t(errors.username)} />
         <Field label={t('auth.password')} name="password" type="password" autoComplete="current-password" maxLength={128} error={errors.password && t(errors.password)} />
-        <Link to="/forgot-password" className="self-end text-sm text-white/70 underline">
+        <Link to="/forgot-password" className="-mt-1 self-end text-sm font-semibold text-haze hover:text-paper">
           {t('auth.forgot')}
         </Link>
         <SubmitButton busy={login.isPending}>{t('auth.login')}</SubmitButton>
@@ -51,18 +51,18 @@ export function LoginPage() {
 
       {!!providers.data?.providers.length && (
         <div className="mt-6 flex flex-col gap-3">
-          <p className="text-center text-xs uppercase tracking-widest text-white/50">{t('auth.or')}</p>
+          <p className="flex items-center gap-3 text-sm text-haze before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{t('auth.or')}</p>
           {providers.data.providers.map((p) => (
-            <a key={p} href={`/api/auth/oauth/${p}`} className="glass rounded-full px-6 py-2.5 text-center font-medium hover:bg-white/10">
+            <a key={p} href={`/api/auth/oauth/${p}`} className="btn btn-soft h-12 w-full">
               {t('auth.continueWith', { provider: PROVIDER_LABEL[p] ?? p })}
             </a>
           ))}
         </div>
       )}
 
-      <p className="mt-6 text-center text-sm text-white/70">
+      <p className="mt-7 text-center text-sm text-haze">
         {t('auth.noAccount')}{' '}
-        <Link to="/register" className="font-medium text-white underline">
+        <Link to="/register" className="font-bold text-paper hover:text-lamp">
           {t('auth.register')}
         </Link>
       </p>

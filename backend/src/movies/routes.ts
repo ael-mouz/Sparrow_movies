@@ -18,6 +18,7 @@ const libraryQuery = z.object({
   minRating: z.coerce.number().min(0).max(10).optional(),
   yearFrom: z.coerce.number().int().min(1850).max(2100).optional(),
   yearTo: z.coerce.number().int().min(1850).max(2100).optional(),
+  playable: z.enum(['1']).optional(),
 });
 
 export function movieDetails(m: MovieRow, extra: { watched: boolean; commentCount: number; subtitles: string[] }) {
@@ -27,6 +28,8 @@ export function movieDetails(m: MovieRow, extra: { watched: boolean; commentCoun
     runtimeMin: m.runtime_min,
     language: m.language,
     imdbId: m.imdb_id,
+    trailerKey: m.trailer_key,
+    releaseDate: m.release_date ? m.release_date.toISOString().slice(0, 10) : null,
     source: m.source,
     cast: {
       directors: m.cast_json.directors ?? [],
@@ -55,10 +58,19 @@ export function movieRoutes({ movies, comments, library, subtitlesFor }: MovieDe
     const sort = p.sort ?? (q ? 'name' : 'popular');
     const order = p.order ?? (sort === 'name' ? 'asc' : 'desc');
     const result = await library.browse(
-      { ...p, q, sort, order, limit: PAGE_SIZE, offset: (p.page - 1) * PAGE_SIZE, userId: req.userId! },
+      { ...p, playable: p.playable === '1', q, sort, order, limit: PAGE_SIZE, offset: (p.page - 1) * PAGE_SIZE, userId: req.userId! },
       p.page,
     );
     res.json({ page: p.page, hasMore: result.hasMore, items: result.items.map(movieCard) });
+  });
+
+  r.get('/library/rows', async (req, res) => {
+    const rows = await movies.rows(req.userId!, 20);
+    res.json({
+      rows: ['now_playing', 'free', 'upcoming', 'popular']
+        .filter((id) => rows.get(id)?.length)
+        .map((id) => ({ id, items: rows.get(id)!.map(movieCard) })),
+    });
   });
 
   r.get('/library/genres', async (_req, res) => {

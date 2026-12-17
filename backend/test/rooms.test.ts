@@ -22,7 +22,7 @@ describe.skipIf(!TEST_DB)('watch rooms', () => {
     await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     const { rows } = await t.db.query<{ id: string }>(
-      `INSERT INTO movies (source, source_id, title, year) VALUES ('archive', 'room-film', 'Room Film', 1950) RETURNING id`,
+      `INSERT INTO movies (source, source_id, title, year, torrent_url) VALUES ('archive', 'room-film', 'Room Film', 1950, 'https://archive.org/download/room-film/room-film_archive.torrent') RETURNING id`,
     );
     movieId = rows[0]!.id;
   });

@@ -1,15 +1,25 @@
 @import 'tailwindcss';
 
-/* Tokens taken from the Figma draft "Movies" (cinema hall, crimson + teal glass) */
+/*
+ * "Projector night": a warm, dark auditorium lit by one amber projector lamp.
+ * night/dusk/plum are the room, paper is the light on the screen, lamp is the only accent.
+ */
 @theme {
-  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
-  --color-hall: #0b0a10;
-  --color-curtain: #8a1538;
-  --color-curtain-light: #c2185b;
-  --color-screen: #2fb8b0;
-  --color-gold: #f5c518;
-  --color-glass: rgb(255 255 255 / 0.06);
-  --color-glass-border: rgb(255 255 255 / 0.55);
+  --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Manrope Variable', ui-sans-serif, sans-serif;
+
+  --color-night: #130f18;
+  --color-dusk: #1c1622;
+  --color-plum: #282031;
+  --color-line: rgb(243 236 228 / 0.09);
+  --color-paper: #f3ece4;
+  --color-haze: #a79db0;
+  --color-lamp: #ffb547;
+  --color-lamp-soft: #ffc977;
+  --color-velvet: #b23a5e;
+  --color-mint: #7fd1b9;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html,
@@ -18,21 +28,117 @@ body,
   min-height: 100%;
 }
 
-body {
-  @apply bg-hall font-sans text-white antialiased;
+html {
+  color-scheme: dark;
+  scrollbar-color: var(--color-plum) transparent;
 }
 
-.glass {
-  @apply rounded-2xl border border-glass-border/40 bg-glass backdrop-blur-md;
+body {
+  @apply bg-night font-sans text-paper antialiased;
+  font-feature-settings: 'ss01';
+}
+
+::selection {
+  background: rgb(255 181 71 / 0.35);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-lamp);
+  outline-offset: 2px;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding-inline: 1.25rem;
+  border-radius: 9999px;
+  font-weight: 650;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms, color 160ms, transform 120ms;
+  &:active { transform: scale(0.97); }
+  &:disabled { opacity: 0.55; cursor: default; transform: none; }
+}
+@utility btn-lamp {
+  background: var(--color-lamp);
+  color: var(--color-night);
+  &:hover:not(:disabled) { background: var(--color-lamp-soft); }
+}
+@utility btn-soft {
+  background: rgb(243 236 228 / 0.1);
+  color: var(--color-paper);
+  &:hover:not(:disabled) { background: rgb(243 236 228 / 0.16); }
+}
+@utility btn-quiet {
+  color: var(--color-haze);
+  &:hover:not(:disabled) { color: var(--color-paper); background: rgb(243 236 228 / 0.06); }
+}
+@utility btn-sm {
+  height: 2.25rem;
+  padding-inline: 0.875rem;
+  font-size: 0.875rem;
+}
+@utility panel {
+  border-radius: 1.25rem;
+  background: var(--color-dusk);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+@utility field {
+  width: 100%;
+  min-width: 0;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 0.25);
+  box-shadow: inset 0 0 0 1px rgb(243 236 228 / 0.14);
+  padding-inline: 0.875rem;
+  color: var(--color-paper);
+  transition: box-shadow 160ms;
+  &::placeholder { color: rgb(167 157 176 / 0.8); }
+  &:focus { outline: none; box-shadow: inset 0 0 0 2px var(--color-lamp); }
+  &[aria-invalid='true'] { box-shadow: inset 0 0 0 2px var(--color-velvet); }
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* grain over the whole page: a projected image, not a flat UI */
+.grain::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 @keyframes page-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes loading {
   from { transform: translateX(-100%); }
   to { transform: translateX(300%); }
+}
+/* the spotlight's one entrance: the lamp warms up, then the title settles */
+@keyframes lamp-on {
+  from { opacity: 0; filter: brightness(0.4) saturate(0.6); transform: scale(1.04); }
+  to { opacity: 1; filter: none; transform: none; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

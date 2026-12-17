@@ -1,10 +1,13 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { Poster } from '../../components/Poster';
 import { api } from '../../lib/api';
 import type { MovieCard } from '../../lib/types';
+import { Row } from './Row';
+import { Spotlight } from './Spotlight';
 
 interface Page {
   page: number;
@@ -12,14 +15,23 @@ interface Page {
   items: MovieCard[];
 }
 
-const FILTER_KEYS = ['q', 'sort', 'order', 'genre', 'minRating', 'yearFrom', 'yearTo'] as const;
+const FILTER_KEYS = ['q', 'sort', 'order', 'genre', 'minRating', 'yearFrom', 'yearTo', 'playable'] as const;
+type FilterKey = (typeof FILTER_KEYS)[number];
 
 export function LibraryPage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const filters = Object.fromEntries(FILTER_KEYS.flatMap((k) => (params.get(k) ? [[k, params.get(k)!]] : [])));
+  const filters = Object.fromEntries(FILTER_KEYS.flatMap((k) => (params.get(k) ? [[k, params.get(k)!]] : []))) as Partial<Record<FilterKey, string>>;
   const q = filters.q ?? '';
+  const narrowed = Object.keys(filters).length > 0;
+  const extraFilters = ['order', 'minRating', 'yearFrom', 'yearTo'].filter((k) => filters[k as FilterKey]).length;
+  const [showFilters, setShowFilters] = useState(extraFilters > 0);
 
+  const shelves = useQuery({
+    queryKey: ['library-rows'],
+    queryFn: () => api<{ rows: { id: string; items: MovieCard[] }[] }>('/library/rows'),
+    enabled: !narrowed,
+  });
   const genres = useQuery({ queryKey: ['genres'], queryFn: () => api<{ genres: string[] }>('/library/genres') });
   const list = useInfiniteQuery({
     queryKey: ['library', filters],
@@ -28,7 +40,7 @@ export function LibraryPage() {
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
   });
 
-  // Next page loads by itself when the bottom of the list scrolls into view (no "load more" link).
+  // the next page loads by itself when the end of the grid comes into view
   const sentinel = useRef<HTMLDivElement>(null);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
   useEffect(() => {
@@ -38,13 +50,13 @@ export function LibraryPage() {
       (entries) => {
         if (entries[0]?.isIntersecting && hasNextPage && !isFetchingNextPage) void fetchNextPage();
       },
-      { rootMargin: '600px' },
+      { rootMargin: '800px' },
     );
     io.observe(el);
     return () => io.disconnect();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  function setFilter(key: (typeof FILTER_KEYS)[number], value: string) {
+  function setFilter(key: FilterKey, value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
@@ -52,70 +64,127 @@ export function LibraryPage() {
   }
 
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
-  const select = 'glass rounded-full bg-hall/60 px-3 py-2 text-sm';
+  const rows = narrowed ? [] : (shelves.data?.rows ?? []);
+  const candidates = rows.length ? rows.flatMap((r) => r.items.slice(0, 6)) : items.slice(0, 8);
+  const featured = narrowed ? undefined : (candidates.find((m) => m.backdropUrl) ?? candidates[0]);
+  const grid = items;
+  const chip = (active: boolean) =>
+    `shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${active ? 'bg-paper text-night' : 'bg-paper/6 text-haze hover:bg-paper/10 hover:text-paper'}`;
 
   return (
-    <section className="mx-auto w-full max-w-7xl py-4">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-semibold sm:text-3xl">{q ? t('library.resultsFor', { q }) : t('library.popular')}</h1>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t('library.filters')}>
-          <label className="sr-only" htmlFor="sort">{t('library.sortBy')}</label>
-          <select id="sort" className={select} value={filters.sort ?? (q ? 'name' : 'popular')} onChange={(e) => setFilter('sort', e.target.value)}>
-            {(['popular', 'name', 'year', 'rating'] as const).map((s) => (
-              <option key={s} value={s} className="bg-hall">{t(`library.sort.${s}`)}</option>
-            ))}
-          </select>
-          <label className="sr-only" htmlFor="order">{t('library.order')}</label>
-          <select id="order" className={select} value={filters.order ?? ''} onChange={(e) => setFilter('order', e.target.value)}>
-            <option value="" className="bg-hall">{t('library.orderDefault')}</option>
-            <option value="asc" className="bg-hall">↑ {t('library.asc')}</option>
-            <option value="desc" className="bg-hall">↓ {t('library.desc')}</option>
-          </select>
-          <label className="sr-only" htmlFor="genre">{t('library.genre')}</label>
-          <select id="genre" className={select} value={filters.genre ?? ''} onChange={(e) => setFilter('genre', e.target.value)}>
-            <option value="" className="bg-hall">{t('library.allGenres')}</option>
-            {genres.data?.genres.map((g) => (
-              <option key={g} value={g} className="bg-hall">{g}</option>
-            ))}
-          </select>
-          <label className="sr-only" htmlFor="minRating">{t('library.minRating')}</label>
-          <select id="minRating" className={select} value={filters.minRating ?? ''} onChange={(e) => setFilter('minRating', e.target.value)}>
-            <option value="" className="bg-hall">{t('library.anyRating')}</option>
-            {[5, 6, 7, 8].map((r) => (
-              <option key={r} value={r} className="bg-hall">★ {r}+</option>
-            ))}
-          </select>
-          <label className="sr-only" htmlFor="yearFrom">{t('library.yearFrom')}</label>
-          <input id="yearFrom" type="number" inputMode="numeric" min={1850} max={2100} placeholder={t('library.yearFrom')} className={`${select} w-28`}
-            defaultValue={filters.yearFrom} onBlur={(e) => setFilter('yearFrom', /^\d{4}$/.test(e.target.value) ? e.target.value : '')} />
-          <label className="sr-only" htmlFor="yearTo">{t('library.yearTo')}</label>
-          <input id="yearTo" type="number" inputMode="numeric" min={1850} max={2100} placeholder={t('library.yearTo')} className={`${select} w-28`}
-            defaultValue={filters.yearTo} onBlur={(e) => setFilter('yearTo', /^\d{4}$/.test(e.target.value) ? e.target.value : '')} />
+    <>
+      {featured && <Spotlight movie={featured} />}
+      {rows.length > 0 && (
+        <div className="flex flex-col gap-12 pb-14 pt-2">
+          {rows.map((r) => (
+            <Row key={r.id} id={r.id} title={t(`library.rows.${r.id}`)} items={r.items} />
+          ))}
         </div>
-      </div>
+      )}
 
-      {list.isError && <p className="glass p-6 text-center">{t('library.error')}</p>}
-      {list.isPending && <SkeletonGrid />}
-      {list.isSuccess && items.length === 0 && <p className="glass p-6 text-center text-white/70">{t('library.empty')}</p>}
+      <section className={`mx-auto w-full max-w-[90rem] px-5 sm:px-10 ${featured ? 'pt-4' : 'pt-8'}`} aria-labelledby="grid-title">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 id="grid-title" className="font-display text-2xl font-bold sm:text-3xl">
+            {q ? t('library.resultsFor', { q }) : (filters.genre ?? (rows.length ? t('library.everything') : t('library.popular')))}
+          </h2>
+          <div className="flex items-center gap-2">
+            <label className="sr-only" htmlFor="sort">{t('library.sortBy')}</label>
+            <select id="sort" className="field h-10 w-auto cursor-pointer rounded-full pr-8 text-sm font-semibold" value={filters.sort ?? (q ? 'name' : 'popular')} onChange={(e) => setFilter('sort', e.target.value)}>
+              {(['popular', 'name', 'year', 'rating'] as const).map((s) => (
+                <option key={s} value={s} className="bg-dusk">{t(`library.sort.${s}`)}</option>
+              ))}
+            </select>
+            <button type="button" aria-expanded={showFilters} aria-controls="more-filters" onClick={() => setShowFilters(!showFilters)} className={`btn btn-sm ${showFilters || extraFilters ? 'btn-soft' : 'btn-quiet'}`}>
+              <SlidersHorizontal aria-hidden="true" className="size-4" />
+              {t('library.filters')}
+              {extraFilters > 0 && <span className="grid size-5 place-items-center rounded-full bg-lamp text-xs text-night">{extraFilters}</span>}
+            </button>
+          </div>
+        </div>
 
-      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-        {items.map((m) => (
-          <li key={m.id}>
-            <Poster movie={m} />
-          </li>
-        ))}
-      </ul>
-      <div ref={sentinel} aria-hidden="true" className="h-10" />
-      {isFetchingNextPage && <SkeletonGrid count={6} />}
-    </section>
+        <div role="group" aria-label={t('library.genre')} className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 sm:-mx-10 sm:px-10">
+          <button type="button" aria-pressed={filters.playable === '1'} className={chip(filters.playable === '1')} onClick={() => setFilter('playable', filters.playable ? '' : '1')}>
+            {t('library.onlyFull')}
+          </button>
+          <span aria-hidden="true" className="mx-1 w-px shrink-0 bg-line" />
+          <button type="button" aria-pressed={!filters.genre} className={chip(!filters.genre)} onClick={() => setFilter('genre', '')}>
+            {t('library.allGenres')}
+          </button>
+          {genres.data?.genres.map((g) => (
+            <button key={g} type="button" aria-pressed={filters.genre === g} className={chip(filters.genre === g)} onClick={() => setFilter('genre', filters.genre === g ? '' : g)}>
+              {g}
+            </button>
+          ))}
+        </div>
+
+        {showFilters && (
+          <div id="more-filters" className="mt-4 flex animate-[rise_.2s_var(--ease-out-soft)] flex-wrap items-end gap-4 rounded-2xl bg-dusk p-4 ring-1 ring-line">
+            <label className="flex flex-col gap-1.5 text-sm text-haze">
+              {t('library.order')}
+              <select className="field h-10 w-40 cursor-pointer" value={filters.order ?? ''} onChange={(e) => setFilter('order', e.target.value)}>
+                <option value="" className="bg-dusk">{t('library.orderDefault')}</option>
+                <option value="asc" className="bg-dusk">{t('library.asc')}</option>
+                <option value="desc" className="bg-dusk">{t('library.desc')}</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm text-haze">
+              {t('library.minRating')}
+              <select className="field h-10 w-36 cursor-pointer" value={filters.minRating ?? ''} onChange={(e) => setFilter('minRating', e.target.value)}>
+                <option value="" className="bg-dusk">{t('library.anyRating')}</option>
+                {[5, 6, 7, 8].map((r) => (
+                  <option key={r} value={r} className="bg-dusk">{r}+</option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm text-haze">
+              {t('library.yearFrom')}
+              <input type="number" inputMode="numeric" min={1850} max={2100} placeholder="1920" className="field h-10 w-28"
+                defaultValue={filters.yearFrom} onBlur={(e) => setFilter('yearFrom', /^\d{4}$/.test(e.target.value) ? e.target.value : '')} />
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm text-haze">
+              {t('library.yearTo')}
+              <input type="number" inputMode="numeric" min={1850} max={2100} placeholder="2025" className="field h-10 w-28"
+                defaultValue={filters.yearTo} onBlur={(e) => setFilter('yearTo', /^\d{4}$/.test(e.target.value) ? e.target.value : '')} />
+            </label>
+            {extraFilters > 0 && (
+              <button type="button" className="btn btn-sm btn-quiet" onClick={() => {
+                const next = new URLSearchParams(params);
+                ['order', 'minRating', 'yearFrom', 'yearTo'].forEach((k) => next.delete(k));
+                setParams(next, { replace: true });
+              }}>
+                {t('library.clear')}
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="mt-8">
+          {list.isError && <p className="py-16 text-center text-haze">{t('library.error')}</p>}
+          {list.isPending && <SkeletonGrid />}
+          {list.isSuccess && items.length === 0 && <p className="py-16 text-center text-haze">{t('library.empty')}</p>}
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {grid.map((m) => (
+              <li key={m.id}>
+                <Poster movie={m} />
+              </li>
+            ))}
+          </ul>
+          <div ref={sentinel} aria-hidden="true" className="h-10" />
+          {isFetchingNextPage && <SkeletonGrid count={6} />}
+        </div>
+      </section>
+    </>
   );
 }
 
 function SkeletonGrid({ count = 12 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6" aria-hidden="true">
+    <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6" aria-hidden="true">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="aspect-[2/3] animate-pulse rounded-xl bg-white/10" />
+        <div key={i}>
+          <div className="aspect-[2/3] animate-pulse rounded-xl bg-paper/6" />
+          <div className="mt-3 h-3 w-3/4 rounded bg-paper/6" />
+        </div>
       ))}
     </div>
   );

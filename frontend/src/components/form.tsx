@@ -1,4 +1,5 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
+import { Logo } from './Logo';
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -9,8 +10,8 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
 export function Field({ label, name, error, ...input }: FieldProps) {
   const id = `f-${name}`;
   return (
-    <div className="flex min-w-0 flex-col gap-1 text-left">
-      <label htmlFor={id} className="text-sm text-white/80">
+    <div className="flex min-w-0 flex-col gap-1.5 text-left">
+      <label htmlFor={id} className="text-sm font-semibold text-paper/85">
         {label}
       </label>
       <input
@@ -18,11 +19,11 @@ export function Field({ label, name, error, ...input }: FieldProps) {
         name={name}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-err` : undefined}
-        className="w-full min-w-0 rounded-xl border border-white/20 bg-black/30 px-4 py-2.5 placeholder:text-white/40 focus:border-screen focus:outline-none aria-[invalid]:border-curtain-light"
+        className="field"
         {...input}
       />
       {error && (
-        <p id={`${id}-err`} className="text-xs text-pink-300">
+        <p id={`${id}-err`} className="text-[0.8125rem] text-[#ff9db6]">
           {error}
         </p>
       )}
@@ -30,22 +31,24 @@ export function Field({ label, name, error, ...input }: FieldProps) {
   );
 }
 
+/** Sign-in style pages: one calm panel in the dark, the lamp above it. */
 export function FormCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="glass mx-auto my-8 w-full max-w-md p-6 sm:p-8">
-      <h1 className="mb-6 text-center text-2xl font-semibold">{title}</h1>
-      {children}
+    <section className="relative mx-auto my-10 w-full max-w-md px-5">
+      <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/2 h-72 w-[34rem] -translate-x-1/2 bg-[radial-gradient(closest-side,rgb(255_181_71/0.16),transparent)]" />
+      <div className="relative panel p-7 sm:p-9">
+        <Logo className="mb-6 size-10" />
+        <h1 className="mb-7 font-display text-3xl font-bold">{title}</h1>
+        {children}
+      </div>
     </section>
   );
 }
 
 export function SubmitButton({ children, busy }: { children: ReactNode; busy?: boolean }) {
   return (
-    <button
-      type="submit"
-      disabled={busy}
-      className="w-full rounded-full bg-curtain px-6 py-3 font-medium shadow-lg shadow-curtain/30 hover:bg-curtain-light disabled:opacity-60"
-    >
+    <button type="submit" disabled={busy} className="btn btn-lamp mt-1 h-12 w-full text-base">
+      {busy && <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-night/30 border-t-night" />}
       {children}
     </button>
   );
@@ -55,7 +58,7 @@ export function Alert({ children, tone = 'error' }: { children: ReactNode; tone?
   return (
     <p
       role={tone === 'error' ? 'alert' : 'status'}
-      className={`rounded-xl px-4 py-3 text-sm ${tone === 'error' ? 'bg-curtain/30 text-pink-100' : 'bg-screen/20 text-teal-100'}`}
+      className={`rounded-xl px-4 py-3 text-sm ${tone === 'error' ? 'bg-velvet/20 text-[#ffc2d1]' : 'bg-mint/15 text-mint'}`}
     >
       {children}
     </p>

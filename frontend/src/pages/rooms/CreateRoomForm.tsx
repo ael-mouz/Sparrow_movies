@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { Alert, Field } from '../../components/form';
+import { Modal } from '../../components/Modal';
 import { api } from '../../lib/api';
 import type { Room } from '../../lib/types';
 
@@ -31,15 +32,17 @@ export function CreateRoomForm({ movieId, movieTitle, onCancel }: { movieId: str
     create.mutate();
   };
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-2xl border border-white/15 bg-black/30 p-4">
-      <h2 className="font-semibold">{t('rooms.createTitle')}</h2>
-      <Field label={t('rooms.name')} name="room-name" value={name} maxLength={60} placeholder={t('rooms.namePlaceholder')} error={nameError} onChange={(e) => setName(e.target.value)} />
-      <Field label={t('rooms.startsAtLabel')} name="room-start" type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
-      {create.isError && <Alert>{create.error.message}</Alert>}
-      <div className="flex gap-2">
-        <button type="submit" disabled={create.isPending} className="rounded-full bg-curtain px-5 py-2 text-sm font-medium hover:bg-curtain-light disabled:opacity-60">{t('rooms.create')}</button>
-        <button type="button" onClick={onCancel} className="rounded-full px-5 py-2 text-sm hover:bg-white/10">{t('rooms.cancel')}</button>
-      </div>
-    </form>
+    <Modal title={t('rooms.createTitle')} onClose={onCancel} closeLabel={t('rooms.cancel')}>
+      <p className="-mt-2 mb-5 text-sm text-haze">{t('rooms.createHelp')}</p>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <Field label={t('rooms.name')} name="room-name" value={name} maxLength={60} placeholder={t('rooms.namePlaceholder')} error={nameError} onChange={(e) => setName(e.target.value)} />
+        <Field label={t('rooms.startsAtLabel')} name="room-start" type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+        {create.isError && <Alert>{create.error.message}</Alert>}
+        <div className="mt-2 flex justify-end gap-2">
+          <button type="button" onClick={onCancel} className="btn btn-quiet">{t('rooms.cancel')}</button>
+          <button type="submit" disabled={create.isPending} className="btn btn-lamp">{t('rooms.create')}</button>
+        </div>
+      </form>
+    </Modal>
   );
 }
