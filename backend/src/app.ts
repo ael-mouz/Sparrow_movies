@@ -2,6 +2,9 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
 import type pg from 'pg';
+import { apiClientRoutes } from './api/clientRoutes.js';
+import { ApiClientsRepo } from './api/clients.js';
+import { publicApi } from './api/routes.js';
 import { oauthRoutes } from './auth/oauth.js';
 import { authRoutes } from './auth/routes.js';
 import { Sessions } from './auth/session.js';
@@ -32,9 +35,10 @@ export interface AppDeps {
   /** hosts .torrent files may come from; defaults to the real sources */
   torrentHosts?: string[];
   noTrackers?: boolean;
+  fetchImage?: (url: string) => Promise<Buffer>;
 }
 
-export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers }: AppDeps) {
+export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, fetchImage }: AppDeps) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -63,6 +67,7 @@ export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers }
     fetchSubtitles: env.OPENSUBTITLES_API_KEY ? openSubtitles(env.OPENSUBTITLES_API_KEY, downloads) : undefined,
   });
   app.use(stream.internal);
+  const clients = new ApiClientsRepo(db);
 
   app.get('/api/health', async (_req, res) => {
     let database = 'up';
@@ -74,11 +79,15 @@ export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers }
     res.json({ status: 'ok', database });
   });
 
+  // public REST API: Bearer tokens only, no cookies
+  app.use('/api/v1', publicApi({ env, users, movies, comments, clients, downloads, fetchImage }));
+
   app.use('/api', sameOrigin(env.PUBLIC_URL), sessions.load);
   app.use('/api/auth', authRoutes({ env, db, users, sessions, mailer }), oauthRoutes({ env, users, sessions }));
   app.use('/api', userRoutes({ users, sessions, storageDir: env.STORAGE_DIR }), multerErrors);
   app.use('/api', movieRoutes({ movies, comments, library, subtitlesFor: (id) => downloads.subtitleLanguages(id) }));
   app.use('/api', stream.api);
+  app.use('/api', apiClientRoutes(clients));
 
   app.use(notFound);
   app.use(errorHandler);

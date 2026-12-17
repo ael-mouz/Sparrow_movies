@@ -1,19 +1,16 @@
-import { randomUUID } from 'node:crypto';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import express, { Router } from 'express';
 import multer from 'multer';
-import sharp from 'sharp';
 import { z } from 'zod';
 import { hashPassword, passwordSchema, verifyPassword } from '../auth/password.js';
 import { requireAuth, type Sessions } from '../auth/session.js';
 import { HttpError } from '../http/errors.js';
+import { AVATAR_FILE, removeAvatar, storeAvatar } from './avatar.js';
 import { privateUser, publicUser, type UsersRepo } from './repo.js';
 import { profileFields } from './schemas.js';
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
-const AVATAR_FILE = /^[0-9a-f-]{36}\.webp$/;
 
 const updateSchema = z
   .object({
@@ -95,30 +92,17 @@ export function userRoutes({ users, sessions, storageDir }: UserDeps) {
 
   r.put('/users/me/avatar', upload.single('avatar'), async (req, res) => {
     if (!req.file) throw new HttpError(400, 'Send a JPEG, PNG, WebP or GIF image of at most 2 MB in the "avatar" field');
-    let image: Buffer;
-    try {
-      // Re-encoding drops anything that isn't pixels (scripts, metadata, polyglots).
-      image = await sharp(req.file.buffer, { limitInputPixels: 40_000_000 })
-        .rotate()
-        .resize(256, 256, { fit: 'cover' })
-        .webp({ quality: 85 })
-        .toBuffer();
-    } catch {
-      throw new HttpError(400, 'This file is not a valid image');
-    }
-    await mkdir(avatarDir, { recursive: true });
-    const file = `${randomUUID()}.webp`;
-    await writeFile(path.join(avatarDir, file), image);
+    const file = await storeAvatar(avatarDir, req.file.buffer);
     const me = (await users.byId(req.userId!))!;
     const updated = await users.update(me.id, { avatarPath: file });
-    if (me.avatar_path && AVATAR_FILE.test(me.avatar_path)) await unlink(path.join(avatarDir, me.avatar_path)).catch(() => {});
+    await removeAvatar(avatarDir, me.avatar_path);
     res.json(privateUser(updated));
   });
 
   r.delete('/users/me/avatar', async (req, res) => {
     const me = (await users.byId(req.userId!))!;
     const updated = await users.update(me.id, { avatarPath: null });
-    if (me.avatar_path && AVATAR_FILE.test(me.avatar_path)) await unlink(path.join(avatarDir, me.avatar_path)).catch(() => {});
+    await removeAvatar(avatarDir, me.avatar_path);
     res.json(privateUser(updated));
   });
 
