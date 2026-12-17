@@ -7,6 +7,7 @@ import { soloSeats, type SeatInfo } from '../../components/cinema/seats';
 import { Link } from 'react-router';
 import { api, mediaUrl } from '../../lib/api';
 import type { MovieCard, StreamInfo } from '../../lib/types';
+import { GLBoundary } from '../../components/cinema/GLBoundary';
 
 const Hall3D = lazy(() => import('../../components/cinema/Hall3D'));
 
@@ -355,9 +356,11 @@ export function Player({
 
       {in3d && (
         <div className="absolute inset-0">
-          <Suspense fallback={<p className="grid h-full place-items-center text-haze">{t('player.loading3d')}</p>}>
-            <Hall3D video={videoEl} seats={seats ?? soloSeats(viewer)} viewer={viewer} onSelectSeat={onSelectSeat} names={names} dim={!paused && current > 0} />
-          </Suspense>
+          <GLBoundary fallback={<p className="grid h-full place-items-center bg-night/80 px-6 text-center text-haze">{t('player.no3d')}</p>}>
+            <Suspense fallback={<p className="grid h-full place-items-center text-haze">{t('player.loading3d')}</p>}>
+              <Hall3D video={videoEl} seats={seats ?? soloSeats(viewer)} viewer={viewer} onSelectSeat={onSelectSeat} names={names} dim={!paused && current > 0} />
+            </Suspense>
+          </GLBoundary>
         </div>
       )}
 

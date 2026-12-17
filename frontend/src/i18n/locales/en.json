@@ -280,6 +280,7 @@
       "3d": "Cinema"
     },
     "loading3d": "Building the hall…",
+    "no3d": "The 3D hall needs WebGL, which this browser has turned off. Switch back to the screen view.",
     "drag": "Drag to look around. Double-click to face the screen.",
     "play": "Play",
     "pause": "Pause",

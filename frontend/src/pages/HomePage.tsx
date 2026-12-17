@@ -8,6 +8,7 @@ import { useMe } from '../auth/useAuth';
 import { SeatMap } from '../components/cinema/SeatMap';
 import { HALL, type SeatInfo } from '../components/cinema/seats';
 import { Wordmark } from '../components/Logo';
+import { GLBoundary, hasWebGL } from '../components/cinema/GLBoundary';
 
 const Hall3D = lazy(() => import('../components/cinema/Hall3D'));
 
@@ -69,6 +70,7 @@ function TheatreFrame() {
   const [live, setLive] = useState(false);
   useEffect(() => {
     if (!window.matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference)').matches) return;
+    if (!hasWebGL()) return;
     const id = window.setTimeout(() => setLive(true), 900);
     return () => window.clearTimeout(id);
   }, []);
@@ -77,9 +79,11 @@ function TheatreFrame() {
       <img src={hall} alt="" className="absolute inset-0 size-full object-cover" />
       {live && (
         <div className="absolute inset-0 animate-[page-in_1s_ease-out]">
-          <Suspense fallback={null}>
-            <Hall3D video={null} seats={DEMO_SEATS} viewer={HERO_SEAT} names={DEMO_NAMES} poster={hall} idle />
-          </Suspense>
+          <GLBoundary fallback={null}>
+            <Suspense fallback={null}>
+              <Hall3D video={null} seats={DEMO_SEATS} viewer={HERO_SEAT} names={DEMO_NAMES} poster={hall} idle />
+            </Suspense>
+          </GLBoundary>
         </div>
       )}
       <RoomCard />

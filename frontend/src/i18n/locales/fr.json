@@ -280,6 +280,7 @@
       "3d": "Salle"
     },
     "loading3d": "Construction de la salle…",
+    "no3d": "La salle 3D a besoin de WebGL, désactivé dans ce navigateur. Revenez à la vue écran.",
     "drag": "Glissez pour regarder autour. Double-cliquez pour revenir à l'écran.",
     "play": "Lecture",
     "pause": "Pause",
