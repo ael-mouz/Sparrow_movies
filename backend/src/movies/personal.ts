@@ -173,7 +173,7 @@ export class PersonalRepo {
     const { rows } = await this.db.query<Card>(
       `SELECT m.*, (w.user_id IS NOT NULL) AS watched FROM movies m
          LEFT JOIN watched w ON w.movie_id = m.id AND w.user_id = $1
-        WHERE m.backdrop_url IS NOT NULL AND (m.trailer_key IS NOT NULL OR m.torrent_url IS NOT NULL)
+        WHERE NOT m.hidden AND m.backdrop_url IS NOT NULL AND (m.trailer_key IS NOT NULL OR m.torrent_url IS NOT NULL)
           AND (m.id IN (SELECT movie_id FROM movie_lists WHERE list IN ('now_playing', 'popular')) OR m.torrent_url IS NOT NULL)
         ORDER BY md5(m.id::text || $2) LIMIT 1`,
       [userId, day],

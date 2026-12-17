@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { Armchair, Maximize, Minimize, Monitor, Pause, PictureInPicture2, Play, Settings2, SkipForward, Subtitles, Volume2, VolumeX } from 'lucide-react';
+import { Armchair, LayoutGrid, Maximize, Minimize, Monitor, Pause, PictureInPicture2, Play, Settings2, SkipForward, Subtitles, Volume2, VolumeX } from 'lucide-react';
 import { lazy, Suspense, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SeatMap } from '../../components/cinema/SeatMap';
 import { soloSeats, type SeatInfo } from '../../components/cinema/seats';
 import { Link } from 'react-router';
 import { api, mediaUrl } from '../../lib/api';
@@ -280,7 +281,13 @@ export function Player({
     wake();
   };
 
+  // fetch the 3D hall's code while the film plays, so switching to it is instant
+  useEffect(() => {
+    const id = window.setTimeout(() => void import('../../components/cinema/Hall3D'), 4000);
+    return () => window.clearTimeout(id);
+  }, []);
   const in3d = view === '3d';
+  const [seatPanel, setSeatPanel] = useState(false);
   const atCredits = !!duration && duration > 600 && current > duration - Math.max(90, duration * 0.03);
   const showNext = !!upNext && atCredits && !nextDismissed && !follow;
   const showChrome = !idle || paused;
@@ -344,7 +351,7 @@ export function Player({
       {in3d && (
         <div className="absolute inset-0">
           <Suspense fallback={<p className="grid h-full place-items-center text-haze">{t('player.loading3d')}</p>}>
-            <Hall3D video={videoEl} seats={seats ?? soloSeats(viewer)} viewer={viewer} onSelectSeat={onSelectSeat} names={names} />
+            <Hall3D video={videoEl} seats={seats ?? soloSeats(viewer)} viewer={viewer} onSelectSeat={onSelectSeat} names={names} dim={!paused && current > 0} />
           </Suspense>
         </div>
       )}
@@ -402,7 +409,33 @@ export function Player({
           ))}
         </div>
       </div>
-      {in3d && showChrome && (
+      {in3d && (
+        <>
+          <button
+            type="button"
+            onClick={() => setSeatPanel(!seatPanel)}
+            aria-expanded={seatPanel}
+            aria-controls="seat-panel"
+            className={`absolute right-4 top-20 z-10 flex min-h-11 items-center gap-2 rounded-full bg-black/55 px-4 text-sm text-paper backdrop-blur transition-opacity hover:bg-black/70 sm:right-5 ${showChrome || seatPanel ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+          >
+            <LayoutGrid aria-hidden="true" className="size-4" />
+            {t('player.seats', { seat: seatName(viewer) })}
+          </button>
+          <aside
+            id="seat-panel"
+            aria-label={t('player.pickSeat')}
+            className={`absolute bottom-0 right-0 z-20 w-full rounded-t-3xl bg-night/92 p-5 ring-1 ring-line backdrop-blur-xl transition-transform duration-300 ease-[var(--ease-out-soft)] sm:bottom-auto sm:top-32 sm:mr-5 sm:w-[22rem] sm:rounded-3xl ${seatPanel ? 'translate-y-0 sm:translate-x-0' : 'pointer-events-none translate-y-full sm:translate-x-[calc(100%+2rem)] sm:translate-y-0'}`}
+          >
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <p className="text-lg">{t('player.pickSeat')}</p>
+              <button type="button" onClick={() => setSeatPanel(false)} className="btn btn-sm btn-quiet">{t('player.done')}</button>
+            </div>
+            <SeatMap seats={seats ?? soloSeats(viewer)} onSelect={onSelectSeat ? (st) => { onSelectSeat(st); } : undefined} />
+            <p className="mt-3 text-sm text-haze">{onSelectSeat ? t('player.pickSeatHelp') : t('player.seatFixed')}</p>
+          </aside>
+        </>
+      )}
+      {in3d && showChrome && !seatPanel && (
         <p className="pointer-events-none absolute left-1/2 top-20 -translate-x-1/2 rounded-full bg-black/50 px-3.5 py-1.5 text-xs text-paper/80 backdrop-blur">
           {onSelectSeat ? t('player.dragOrSeat') : t('player.drag')}
         </p>

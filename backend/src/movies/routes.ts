@@ -4,6 +4,7 @@ import { requireAuth } from '../auth/session.js';
 import { HttpError } from '../http/errors.js';
 import { commentBody, commentJson, type CommentsRepo } from './comments.js';
 import { imageUrl } from '../images/proxy.js';
+import type { Extras } from './extras.js';
 import type { Library } from './library.js';
 import type { PersonalRepo } from './personal.js';
 import { movieCard, SORTS, type MovieRow, type MoviesRepo } from './repo.js';
@@ -25,6 +26,7 @@ const libraryQuery = z.object({
 export function movieDetails(m: MovieRow, extra: { watched: boolean; commentCount: number; subtitles: string[]; personal?: unknown }) {
   return {
     ...movieCard({ ...m, watched: extra.watched }),
+    coverUrl: imageUrl(m.cover_url),
     summary: m.summary,
     runtimeMin: m.runtime_min,
     language: m.language,
@@ -36,7 +38,7 @@ export function movieDetails(m: MovieRow, extra: { watched: boolean; commentCoun
       directors: m.cast_json.directors ?? [],
       directorIds: m.cast_json.directorIds ?? [],
       producers: m.cast_json.producers ?? [],
-      actors: (m.cast_json.actors ?? []).map((a) => ({ ...a, photoUrl: imageUrl(a.photoUrl) })),
+      actors: (m.cast_json.actors ?? []).map((a) => ({ ...a, photoUrl: imageUrl(a.photoUrl, 185) })),
     },
     commentCount: extra.commentCount,
     subtitles: extra.subtitles,
@@ -50,9 +52,10 @@ export interface MovieDeps {
   library: Library;
   subtitlesFor: (movieId: string) => Promise<string[]>;
   personal?: PersonalRepo;
+  extras?: Extras;
 }
 
-export function movieRoutes({ movies, comments, library, subtitlesFor, personal }: MovieDeps) {
+export function movieRoutes({ movies, comments, library, subtitlesFor, personal, extras }: MovieDeps) {
   const r = Router();
   r.use(['/library', '/movies', '/comments'], requireAuth);
 
@@ -65,7 +68,7 @@ export function movieRoutes({ movies, comments, library, subtitlesFor, personal 
       { ...p, playable: p.playable === '1', q, sort, order, limit: PAGE_SIZE, offset: (p.page - 1) * PAGE_SIZE, userId: req.userId! },
       p.page,
     );
-    res.json({ page: p.page, hasMore: result.hasMore, items: result.items.map(movieCard) });
+    res.json({ page: p.page, hasMore: result.hasMore, fuzzy: result.fuzzy ?? false, items: result.items.map(movieCard) });
   });
 
   r.get('/library/rows', async (req, res) => {
@@ -93,14 +96,51 @@ export function movieRoutes({ movies, comments, library, subtitlesFor, personal 
       await library.enrich(m);
       m = (await movies.byId(m.id))!;
     }
-    res.json(
-      movieDetails(m, {
-        watched: await movies.isWatched(req.userId!, m.id),
-        commentCount: await movies.commentCount(m.id),
-        subtitles: await subtitlesFor(m.id),
-        personal: personal ? await personal.state(req.userId!, m.id) : undefined,
-      }),
-    );
+    const [watched, commentCount, subtitles, mine] = await Promise.all([
+      movies.isWatched(req.userId!, m.id),
+      movies.commentCount(m.id),
+      subtitlesFor(m.id),
+      personal ? personal.state(req.userId!, m.id) : undefined,
+    ]);
+    res.json(movieDetails(m, { watched, commentCount, subtitles, personal: mine }));
+  });
+
+  r.get('/movies/:id/extras', async (req, res) => {
+    const m = await loadMovie(String(req.params.id));
+    const body = extras ? await extras.get(m) : null;
+    if (!body) return void res.json({ extras: null });
+    const t = body.tmdb;
+    const related = t.related.length ? await movies.bySource('tmdb', t.related.map((x) => x.sourceId)) : new Map();
+    res.set('Cache-Control', 'private, max-age=3600').json({
+      extras: {
+        ...t,
+        companies: t.companies.map((c) => ({ ...c, logoUrl: imageUrl(c.logoUrl, 185) })),
+        collection: t.collection ? { ...t.collection, posterUrl: imageUrl(t.collection.posterUrl, 342) } : null,
+        gallery: t.gallery.map((g) => imageUrl(g, 1280)).filter(Boolean),
+        providers: t.providers
+          ? {
+              ...t.providers,
+              ...Object.fromEntries(
+                (['stream', 'free', 'rent', 'buy'] as const).map((k) => [k, t.providers![k].map((p) => ({ ...p, logoUrl: imageUrl(p.logoUrl, 185) }))]),
+              ),
+            }
+          : null,
+        related: t.related.flatMap((x) => {
+          const row = related.get(x.sourceId);
+          return row && row.id !== m.id && !row.hidden ? [movieCard(row)] : [];
+        }),
+        omdb: body.omdb,
+        wiki: body.wiki,
+      },
+    });
+  });
+
+  r.get('/library/suggest', async (req, res) => {
+    const { q } = z.object({ q: z.string().trim().min(1).max(100) }).parse(req.query);
+    const rows = await movies.suggest(q, 8);
+    // warm the catalog for the full search, without making the person wait for it
+    if (q.length >= 3) void library.searchSources(q, 1).catch(() => undefined);
+    res.json({ items: rows.map((m) => ({ ...movieCard(m), people: m.cast_json.directors?.slice(0, 1) ?? [] })) });
   });
 
   r.get('/movies/:id/comments', async (req, res) => {

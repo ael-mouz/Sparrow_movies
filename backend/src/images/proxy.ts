@@ -14,7 +14,7 @@ const allowed = (u: URL) => u.protocol === 'https:' && ALLOWED_HOSTS.some((h) =>
 
 /** Our URL for an external cover/photo, or null. */
 /** widths the proxy resizes to: posters and photos, or wide backdrops */
-const WIDTHS = [500, 1280] as const;
+const WIDTHS = [185, 342, 500, 1280] as const;
 
 export function imageUrl(external: string | null, width: (typeof WIDTHS)[number] = 500): string | null {
   if (!external) return null;
@@ -47,7 +47,9 @@ export function imageRoutes(storageDir: string, fetcher: typeof fetch = fetch) {
     const width = WIDTHS.find((w) => String(w) === req.query.w) ?? 500;
     const key = width === 500 ? url.href : `${url.href}#${width}`;
     const file = path.join(dir, `${createHash('sha1').update(key).digest('hex')}.webp`);
-    res.set('Cache-Control', 'public, max-age=604800');
+    // browsers and the CDN in front keep a picture for a year: its URL never changes meaning
+    res.set('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
+    res.set('CDN-Cache-Control', 'public, max-age=31536000, immutable');
     try {
       return void res.type('image/webp').send(await readFile(file));
     } catch {
@@ -69,7 +71,7 @@ export function imageRoutes(storageDir: string, fetcher: typeof fetch = fetch) {
       if (!response?.ok) throw new Error('missing');
       const body = Buffer.from(await response.arrayBuffer());
       if (body.length > MAX_BYTES) throw new Error('too large');
-      const webp = await sharp(body, { limitInputPixels: 40_000_000 }).resize({ width, withoutEnlargement: true }).webp({ quality: width > 500 ? 72 : 80 }).toBuffer();
+      const webp = await sharp(body, { limitInputPixels: 40_000_000 }).resize({ width, withoutEnlargement: true }).webp({ quality: width > 500 ? 70 : 78, effort: 3 }).toBuffer();
       await mkdir(dir, { recursive: true });
       await writeFile(file, webp);
       res.type('image/webp').send(webp);

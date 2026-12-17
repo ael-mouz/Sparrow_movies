@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SOURCE_TIMEOUT_MS, type MovieSource, type SourceMovie } from './types.js';
+import { cleanTitle, SOURCE_TIMEOUT_MS, type MovieSource, type SourceMovie } from './types.js';
 
 /**
  * Internet Archive "Feature Films" collection: public-domain and openly licensed films.
@@ -17,6 +17,7 @@ const docSchema = z.object({
   description: textish,
   subject: textish,
   downloads: z.number().optional(),
+  licenseurl: textish,
 });
 const responseSchema = z.object({ response: z.object({ docs: z.array(z.unknown()) }) });
 
@@ -27,21 +28,28 @@ export function toSourceMovie(raw: unknown): SourceMovie | null {
   const parsed = docSchema.safeParse(raw);
   if (!parsed.success) return null;
   const d = parsed.data;
-  const title = first(d.title)?.trim();
+  const title = first(d.title) ? cleanTitle(first(d.title)!) : undefined;
   if (!title) return null;
   const year = Number(d.year);
   const subjects = (Array.isArray(d.subject) ? d.subject : (d.subject?.split(';') ?? [])).map((s) => s.trim()).filter(Boolean);
   const description = first(d.description);
+  const licenseUrl = first(d.licenseurl)?.trim() || null;
+  const open = !!licenseUrl && /creativecommons\.org|publicdomain/i.test(licenseUrl);
+  const y = Number.isInteger(year) && year > 1850 && year < 2100 ? year : null;
   return {
     source: 'archive',
     sourceId: d.identifier,
     title,
-    year: Number.isInteger(year) && year > 1850 && year < 2100 ? year : null,
+    year: y,
     summary: description ? stripHtml(description).slice(0, 2000) : null,
     coverUrl: `${BASE}/services/img/${encodeURIComponent(d.identifier)}`,
     genres: subjects.slice(0, 5),
     torrentUrl: `${BASE}/download/${encodeURIComponent(d.identifier)}/${encodeURIComponent(d.identifier)}_archive.torrent`,
     popularity: d.downloads ?? 0,
+    licenseUrl,
+    // US films before 1978 without a notice are the archive's public-domain classics; anything
+    // newer must carry an open licence, or it is someone's upload of a film still under copyright
+    hidden: !open && (y === null || y >= 1978),
   };
 }
 
@@ -55,7 +63,7 @@ export class ArchiveSource implements MovieSource {
 
   private async query(q: string, page: number, sort: string): Promise<SourceMovie[]> {
     const params = new URLSearchParams({ q, rows: String(ROWS), page: String(page), output: 'json' });
-    for (const f of ['identifier', 'title', 'year', 'description', 'subject', 'downloads']) params.append('fl[]', f);
+    for (const f of ['identifier', 'title', 'year', 'description', 'subject', 'downloads', 'licenseurl']) params.append('fl[]', f);
     params.append('sort[]', sort);
     const res = await fetch(`${BASE}/advancedsearch.php?${params}`, { signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS) });
     if (!res.ok) throw new Error(`archive.org answered ${res.status}`);
@@ -66,8 +74,8 @@ export class ArchiveSource implements MovieSource {
   /** The most watched feature films, plus the most watched recent ones (mostly Creative Commons). */
   async popular(page: number) {
     const [all, recent, open] = await Promise.all([
-      this.query('collection:(feature_films) AND mediatype:(movies)', page, 'downloads desc'),
-      this.query('collection:(feature_films) AND mediatype:(movies) AND year:[2005 TO 2100]', page, 'downloads desc'),
+      this.query('collection:(feature_films) AND mediatype:(movies) AND year:[1890 TO 1977]', page, 'downloads desc'),
+      this.query('collection:(feature_films) AND mediatype:(movies) AND year:[1978 TO 2100] AND licenseurl:(*creativecommons.org* OR *publicdomain*)', page, 'downloads desc'),
       // the Blender studio's open films, and other CC-licensed shorts and features
       this.query('mediatype:(movies) AND licenseurl:(*creativecommons.org*) AND (collection:(blender) OR subject:(blender open movie)) AND year:[2006 TO 2100]', page, 'downloads desc').catch(() => []),
     ]);

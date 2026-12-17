@@ -191,6 +191,70 @@ export class Tmdb {
     return this.movies('/search/movie', { query: term, page: String(page) });
   }
 
+  /** Everything else TMDb knows about a film: money, companies, keywords, pictures, offers, reviews, related films. */
+  async extras(id: number): Promise<TmdbExtras> {
+    const [body, names] = await Promise.all([
+      this.get(`/movie/${id}`, {
+        append_to_response: 'release_dates,keywords,images,videos,recommendations,similar,reviews,external_ids,watch/providers',
+        include_image_language: 'null,en',
+      }),
+      this.genres(),
+    ]);
+    const d = extrasSchema.parse(body);
+    const pick = <T>(byRegion: (r: string) => T | null | undefined) => {
+      for (const r of REGIONS) {
+        const v = byRegion(r);
+        if (v) return { region: r, value: v };
+      }
+      return null;
+    };
+    const cert = pick((r) => d.release_dates?.results.find((x) => x.iso_3166_1 === r)?.release_dates.find((x) => x.certification)?.certification);
+    const offers = pick((r) => d['watch/providers']?.results[r]);
+    const out = (list?: Provider[]) => (list ?? []).slice(0, 8).map((p) => ({ name: p.provider_name, logoUrl: p.logo_path ? `${IMG}/w92${p.logo_path}` : null }));
+    const related = [...(d.recommendations?.results ?? []), ...(d.similar?.results ?? [])]
+      .map((r) => listItem.safeParse(r))
+      .flatMap((p) => (p.success && !p.data.adult && p.data.poster_path ? [toSource(p.data, names)] : []));
+    const seen = new Set<string>();
+    const videos = (d.videos?.results ?? []).filter((v) => v.site === 'YouTube' && YOUTUBE_KEY.test(v.key));
+    return {
+      tagline: d.tagline || null,
+      status: d.status ?? null,
+      originalTitle: d.original_title && d.original_title !== d.title ? d.original_title : null,
+      budget: d.budget || null,
+      revenue: d.revenue || null,
+      homepage: d.homepage && /^https:\/\//.test(d.homepage) ? d.homepage : null,
+      votes: d.vote_count ?? null,
+      companies: d.production_companies.slice(0, 6).map((c) => ({ name: c.name, logoUrl: c.logo_path ? `${IMG}/w185${c.logo_path}` : null })),
+      countries: d.production_countries.map((c) => c.iso_3166_1),
+      languages: d.spoken_languages.map((l) => l.english_name || l.name || '').filter(Boolean),
+      collection: d.belongs_to_collection ? { name: d.belongs_to_collection.name, posterUrl: d.belongs_to_collection.poster_path ? `${IMG}/w500${d.belongs_to_collection.poster_path}` : null } : null,
+      certification: cert ? `${cert.value}` : null,
+      keywords: (d.keywords?.keywords ?? []).slice(0, 14).map((k) => k.name),
+      gallery: (d.images?.backdrops ?? [])
+        .sort((a, b) => b.vote_count - a.vote_count)
+        .slice(0, 10)
+        .map((b) => `${IMG}/w1280${b.file_path}`),
+      videos: videos.slice(0, 8).map((v) => ({ key: v.key, name: v.name, type: v.type })),
+      providers: offers
+        ? { region: offers.region, link: offers.value.link ?? null, stream: out(offers.value.flatrate), free: out([...(offers.value.free ?? []), ...(offers.value.ads ?? [])]), rent: out(offers.value.rent), buy: out(offers.value.buy) }
+        : null,
+      externalIds: {
+        imdb: d.external_ids?.imdb_id ?? null,
+        wikidata: d.external_ids?.wikidata_id ?? null,
+        facebook: d.external_ids?.facebook_id ?? null,
+        instagram: d.external_ids?.instagram_id ?? null,
+        twitter: d.external_ids?.twitter_id ?? null,
+      },
+      reviews: (d.reviews?.results ?? []).slice(0, 3).map((r) => ({
+        author: r.author,
+        rating: r.author_details?.rating ?? null,
+        excerpt: r.content.replace(/\s+/g, ' ').trim().slice(0, 600),
+        url: r.url && /^https:\/\//.test(r.url) ? r.url : null,
+      })),
+      related: related.filter((m) => !seen.has(m.sourceId) && seen.add(m.sourceId)).slice(0, 18),
+    };
+  }
+
   /** Matches a film by title and year, or uses the TMDb id it already has. */
   async find(title: string, year: number | null, tmdbId?: number | null): Promise<Enrichment | null> {
     let id = tmdbId ?? null;
@@ -230,6 +294,87 @@ export class Tmdb {
     };
   }
 }
+
+const named = z.object({ name: z.string() });
+const extrasSchema = z.object({
+  id: z.number(),
+  title: z.string().nullish(),
+  original_title: z.string().nullish(),
+  original_language: z.string().nullish(),
+  tagline: z.string().nullish(),
+  status: z.string().nullish(),
+  budget: z.number().nullish(),
+  revenue: z.number().nullish(),
+  homepage: z.string().nullish(),
+  vote_average: z.number().nullish(),
+  vote_count: z.number().nullish(),
+  production_companies: z.array(named.extend({ logo_path: z.string().nullish() })).default([]),
+  production_countries: z.array(named.extend({ iso_3166_1: z.string() })).default([]),
+  spoken_languages: z.array(z.object({ english_name: z.string().nullish(), name: z.string().nullish() })).default([]),
+  belongs_to_collection: z.object({ id: z.number(), name: z.string(), poster_path: z.string().nullish(), backdrop_path: z.string().nullish() }).nullish(),
+  keywords: z.object({ keywords: z.array(named).default([]) }).optional(),
+  release_dates: z
+    .object({
+      results: z.array(z.object({ iso_3166_1: z.string(), release_dates: z.array(z.object({ certification: z.string().nullish(), type: z.number().nullish() })).default([]) })).default([]),
+    })
+    .optional(),
+  images: z.object({ backdrops: z.array(z.object({ file_path: z.string(), vote_count: z.number().default(0), iso_639_1: z.string().nullish() })).default([]) }).optional(),
+  videos: z.object({ results: z.array(z.object({ key: z.string(), site: z.string(), type: z.string(), name: z.string() })).default([]) }).optional(),
+  recommendations: z.object({ results: z.array(z.unknown()).default([]) }).optional(),
+  similar: z.object({ results: z.array(z.unknown()).default([]) }).optional(),
+  reviews: z
+    .object({
+      results: z
+        .array(z.object({ author: z.string(), content: z.string(), url: z.string().nullish(), author_details: z.object({ rating: z.number().nullish() }).optional() }))
+        .default([]),
+    })
+    .optional(),
+  external_ids: z
+    .object({ imdb_id: z.string().nullish(), wikidata_id: z.string().nullish(), facebook_id: z.string().nullish(), instagram_id: z.string().nullish(), twitter_id: z.string().nullish() })
+    .optional(),
+  'watch/providers': z
+    .object({
+      results: z.record(
+        z.string(),
+        z.object({
+          link: z.string().nullish(),
+          flatrate: z.array(z.object({ provider_name: z.string(), logo_path: z.string().nullish() })).optional(),
+          free: z.array(z.object({ provider_name: z.string(), logo_path: z.string().nullish() })).optional(),
+          ads: z.array(z.object({ provider_name: z.string(), logo_path: z.string().nullish() })).optional(),
+          rent: z.array(z.object({ provider_name: z.string(), logo_path: z.string().nullish() })).optional(),
+          buy: z.array(z.object({ provider_name: z.string(), logo_path: z.string().nullish() })).optional(),
+        }),
+      ),
+    })
+    .optional(),
+});
+type Provider = { provider_name: string; logo_path?: string | null };
+
+export interface TmdbExtras {
+  tagline: string | null;
+  status: string | null;
+  originalTitle: string | null;
+  budget: number | null;
+  revenue: number | null;
+  homepage: string | null;
+  votes: number | null;
+  companies: { name: string; logoUrl: string | null }[];
+  countries: string[];
+  languages: string[];
+  collection: { name: string; posterUrl: string | null } | null;
+  certification: string | null;
+  keywords: string[];
+  gallery: string[];
+  videos: { key: string; name: string; type: string }[];
+  providers: { region: string; link: string | null; stream: ProviderOut[]; free: ProviderOut[]; rent: ProviderOut[]; buy: ProviderOut[] } | null;
+  externalIds: { imdb: string | null; wikidata: string | null; facebook: string | null; instagram: string | null; twitter: string | null };
+  reviews: { author: string; rating: number | null; excerpt: string; url: string | null }[];
+  related: SourceMovie[];
+}
+type ProviderOut = { name: string; logoUrl: string | null };
+
+/** The country lists we try for certificates and streaming offers, in order. */
+const REGIONS = ['MA', 'FR', 'US', 'GB'];
 
 /** TMDb as a catalog source: every film it knows, with its trailer but nothing to stream. */
 export class TmdbSource implements MovieSource {

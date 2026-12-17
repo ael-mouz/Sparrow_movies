@@ -287,7 +287,7 @@ function NameTag({ seat, name }: { seat: SeatInfo; name: string }) {
 
 /* ---------- the screen and its light ---------- */
 
-function Screen({ video, poster }: { video: HTMLVideoElement | null; poster?: string | null }) {
+function Screen({ video, poster, dim }: { video: HTMLVideoElement | null; poster?: string | null; dim?: boolean }) {
   const [still, setStill] = useState<THREE.Texture | null>(null);
   useEffect(() => {
     if (!poster || video) return;
@@ -322,7 +322,8 @@ function Screen({ video, poster }: { video: HTMLVideoElement | null; poster?: st
     return c.getContext('2d', { willReadFrequently: true });
   }, []);
   // everything the frame loop changes lives in one ref, never in render values
-  const live = useRef({ next: 0, color: SCREEN_GLOW.clone(), goal: SCREEN_GLOW.clone(), texture: null as THREE.VideoTexture | null });
+  const live = useRef({ next: 0, color: SCREEN_GLOW.clone(), goal: SCREEN_GLOW.clone(), texture: null as THREE.VideoTexture | null, house: 1 });
+  const fill = useRef<THREE.HemisphereLight>(null);
   useEffect(() => {
     live.current.texture = texture;
   }, [texture]);
@@ -348,13 +349,19 @@ function Screen({ video, poster }: { video: HTMLVideoElement | null; poster?: st
       }
     }
     color.lerp(goal, Math.min(1, dt * 4));
+    // the house lights fade over about three seconds when the film starts, and come back when it stops
+    live.current.house += ((dim ? 0 : 1) - live.current.house) * Math.min(1, dt * 0.9);
+    const house = live.current.house;
+    const level = (color.r + color.g + color.b) / 3;
     if (light.current) {
       light.current.color.copy(color);
-      light.current.intensity = 0.5 + 1.4 * ((color.r + color.g + color.b) / 3);
+      // with the lights down the screen is the only light, so it throws further
+      light.current.intensity = (0.5 + 1.4 * level) * (1 + (1 - house) * 0.6);
     }
-    const level = (color.r + color.g + color.b) / 3;
-    tint.copy(WHITE).lerp(color.clone().multiplyScalar(1 / Math.max(0.2, Math.max(color.r, color.g, color.b))), 0.3);
-    baked.color.copy(tint).multiplyScalar(0.85 + level * 0.5);
+    if (fill.current) fill.current.intensity = 0.06 + 0.49 * house;
+    tint.copy(WHITE).lerp(color.clone().multiplyScalar(1 / Math.max(0.2, Math.max(color.r, color.g, color.b))), 0.3 + (1 - house) * 0.5);
+    // lights up: the baked room; lights down: only what bounces off the screen
+    baked.color.copy(tint).multiplyScalar(house * (0.85 + level * 0.5) + (1 - house) * (0.07 + level * 0.55));
   });
 
   const map = texture ?? still;
@@ -365,6 +372,7 @@ function Screen({ video, poster }: { video: HTMLVideoElement | null; poster?: st
         {map ? <meshBasicMaterial key={map.uuid} map={map} toneMapped={false} /> : <meshBasicMaterial key="blank" color="#2a2622" toneMapped={false} />}
       </mesh>
       <directionalLight ref={light} position={[0, SCREEN_CENTER.y, 0.5]} target-position={[0, 1, ROOM_D]} />
+      <hemisphereLight ref={fill} args={['#6a5040', '#1a120e', 0.55]} />
     </group>
   );
 }
@@ -455,9 +463,11 @@ export interface Hall3DProps {
   /** a still for the screen when no film plays */
   poster?: string | null;
   idle?: boolean;
+  /** the film is playing: the house lights go down */
+  dim?: boolean;
 }
 
-export default function Hall3D({ video, seats, viewer = { row: 4, col: 5 }, onSelectSeat, names, poster, idle }: Hall3DProps) {
+export default function Hall3D({ video, seats, viewer = { row: 4, col: 5 }, onSelectSeat, names, poster, idle, dim }: Hall3DProps) {
   const eye = useMemo(() => eyeOf(viewer), [viewer]);
   useEffect(() => () => void (document.body.style.cursor = ''), []);
   return (
@@ -471,8 +481,7 @@ export default function Hall3D({ video, seats, viewer = { row: 4, col: 5 }, onSe
     >
       <color attach="background" args={['#070504']} />
       <fog attach="fog" args={['#070504', 34, 64]} />
-      <hemisphereLight args={['#6a5040', '#1a120e', 0.55]} />
-      <Screen video={video} poster={poster} />
+      <Screen video={video} poster={poster} dim={dim} />
       <Room />
       <Seats seats={seats} onSelect={onSelectSeat} names={names} />
       <Look eye={eye} idle={idle} />

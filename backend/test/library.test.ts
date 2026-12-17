@@ -3,7 +3,7 @@ import { Tmdb } from '../src/movies/metadata/tmdb.js';
 import { MoviesRepo } from '../src/movies/repo.js';
 import { luceneEscape, toSourceMovie } from '../src/movies/sources/archive.js';
 import { parseList } from '../src/movies/sources/legittorrents.js';
-import { splitTitleYear, type MovieSource, type SourceMovie } from '../src/movies/sources/types.js';
+import { cleanTitle, splitTitleYear, type MovieSource, type SourceMovie } from '../src/movies/sources/types.js';
 import { browser, newUser, TEST_DB, testApp } from './helpers.js';
 
 const film = (source: string, i: number, over: Partial<SourceMovie> = {}): SourceMovie => ({
@@ -63,6 +63,16 @@ describe('source parsers', () => {
       torrentUrl: 'https://archive.org/download/night_of_the_living_dead/night_of_the_living_dead_archive.torrent',
     });
     expect(toSourceMovie({ identifier: '../etc', title: 'x' })).toBeNull();
+  });
+
+  it('cleans upload titles and hides recent uploads without an open licence', () => {
+    expect(cleanTitle('The Shadows Edge 捕风追影☯ (720p)')).toBe('The Shadows Edge');
+    expect(cleanTitle('Metropolis [1080p] HD')).toBe('Metropolis');
+    expect(cleanTitle('捕风追影')).toBe('捕风追影');
+    const doc = { identifier: 'new-film', title: 'New Film (720p)', year: '2025' };
+    expect(toSourceMovie(doc)).toMatchObject({ title: 'New Film', hidden: true });
+    expect(toSourceMovie({ ...doc, licenseurl: 'https://creativecommons.org/licenses/by/4.0/' })).toMatchObject({ hidden: false });
+    expect(toSourceMovie({ ...doc, year: '1951' })).toMatchObject({ hidden: false });
   });
 
   it('escapes search terms for archive.org queries', () => {
@@ -156,6 +166,25 @@ describe.skipIf(!TEST_DB)('library', () => {
     expect(res.body.items.map((m: { title: string }) => m.title)).toEqual(
       Array.from({ length: 10 }, (_, i) => `Film 01${i}`),
     );
+  });
+
+  it('falls back to close spellings and suggests while typing', async () => {
+    const res = await b.get('/api/library?q=flim 012');
+    expect(res.body.fuzzy).toBe(true);
+    expect(res.body.items.map((m: { title: string }) => m.title)).toContain('Film 012');
+    const s = await b.get('/api/library/suggest?q=film 01');
+    expect(s.status).toBe(200);
+    expect(s.body.items.length).toBeGreaterThan(0);
+    expect(s.body.items.length).toBeLessThanOrEqual(8);
+    expect(s.body.items[0].title).toMatch(/^Film 01/);
+  });
+
+  it('never lists a hidden film', async () => {
+    const { rows } = await t.db.query<{ id: string }>(`UPDATE movies SET hidden = true WHERE title = 'Film 013' RETURNING id`);
+    expect((await b.get(`/api/movies/${rows[0]!.id}`)).status).toBe(404);
+    const all = await b.get('/api/library?sort=name&order=asc&yearFrom=1920');
+    expect(all.body.items.map((m: { title: string }) => m.title)).not.toContain('Film 013');
+    await t.db.query(`UPDATE movies SET hidden = false WHERE id = $1`, [rows[0]!.id]);
   });
 
   it('filters by genre and year range and sorts by year', async () => {

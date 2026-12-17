@@ -5,6 +5,7 @@ import type { MovieSource } from './sources/types.js';
 const SEARCH_CACHE_MS = 10 * 60_000;
 const CATALOG_REFRESH_MS = 6 * 60 * 60_000;
 const CATALOG_PAGES = 3;
+const SOURCE_WAIT_MS = 1500;
 
 /**
  * Keeps a local catalog of what the external sources offer, so the library can be
@@ -80,7 +81,8 @@ export class Library {
   }
 
   async browse(q: LibraryQuery, page: number) {
-    if (q.q) await this.searchSources(q.q, page);
+    // the other sources get a moment to answer; whatever arrives later shows on the next search
+    if (q.q) await Promise.race([this.searchSources(q.q, page), new Promise((r) => setTimeout(r, SOURCE_WAIT_MS).unref())]);
     return this.repo.library(q);
   }
 

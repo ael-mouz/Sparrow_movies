@@ -1,3 +1,4 @@
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
@@ -15,6 +16,7 @@ import { sameOrigin } from './http/security.js';
 import type { Mailer } from './mail/mailer.js';
 import { CommentsRepo } from './movies/comments.js';
 import { Library } from './movies/library.js';
+import { Extras } from './movies/extras.js';
 import { Tmdb, TmdbSource } from './movies/metadata/tmdb.js';
 import { MoviesRepo } from './movies/repo.js';
 import { movieRoutes } from './movies/routes.js';
@@ -49,6 +51,12 @@ export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, 
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use(helmet());
+  // JSON and subtitles compressed; video, pictures and live sockets are left alone
+  app.use(
+    compression({
+      filter: (req, res) => !/^\/api\/(stream|img)/.test(req.path) && !String(res.getHeader('Content-Type') ?? '').startsWith('video/') && compression.filter(req, res),
+    }),
+  );
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
@@ -105,12 +113,12 @@ export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, 
       const { rows } = await db.query<{ now_playing: string; upcoming: string; free: string }>(
         `SELECT (SELECT count(*) FROM movie_lists WHERE list = 'now_playing') AS now_playing,
                 (SELECT count(*) FROM movies WHERE release_date > now() AND source = 'tmdb') AS upcoming,
-                (SELECT count(*) FROM movies WHERE torrent_url IS NOT NULL) AS free`,
+                (SELECT count(*) FROM movies WHERE torrent_url IS NOT NULL AND NOT hidden) AS free`,
       );
       const r = rows[0]!;
       statsCache = { at: Date.now() + 10 * 60_000, body: { nowPlaying: Number(r.now_playing), upcoming: Number(r.upcoming), free: Number(r.free) } };
     }
-    res.set('Cache-Control', 'public, max-age=600').json(statsCache.body);
+    res.set('Cache-Control', 'public, max-age=600, s-maxage=600').json(statsCache.body);
   });
 
   // public REST API: Bearer tokens only, no cookies
@@ -122,7 +130,8 @@ export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, 
   app.use('/api', userRoutes({ users, sessions, storageDir: env.STORAGE_DIR }), multerErrors);
   const personal = new PersonalRepo(db);
   app.use('/api', personalRoutes({ movies, personal, tmdb }));
-  app.use('/api', movieRoutes({ movies, comments, library, personal, subtitlesFor: (id) => downloads.subtitleLanguages(id) }));
+  const extras = new Extras(db, movies, tmdb, env.OMDB_API_KEY ?? null);
+  app.use('/api', movieRoutes({ movies, comments, library, personal, extras, subtitlesFor: (id) => downloads.subtitleLanguages(id) }));
   app.use('/api', stream.api);
   app.use('/api', apiClientRoutes(clients));
   app.use('/api', roomRoutes({ rooms, movies, sessions, hub }));

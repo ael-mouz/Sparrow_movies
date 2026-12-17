@@ -30,8 +30,10 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   const films = useQuery({
     queryKey: ['palette', term],
-    queryFn: () => api<{ items: MovieCard[] }>(`/library?q=${encodeURIComponent(term)}`),
-    enabled: open && term.length >= 2,
+    // local catalog only: answers in a few milliseconds, typos included
+    queryFn: () => api<{ items: (MovieCard & { people?: string[] })[] }>(`/library/suggest?q=${encodeURIComponent(term)}`),
+    enabled: open && term.length >= 1,
+    placeholderData: (prev) => prev,
     staleTime: 60_000,
   });
   const rooms = useQuery({ queryKey: ['rooms'], queryFn: () => api<{ rooms: Room[] }>('/rooms'), enabled: open });
@@ -49,7 +51,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     const needle = term.toLowerCase();
     const match = (s: string) => !needle || s.toLowerCase().includes(needle);
     return [
-      ...(films.data?.items ?? []).slice(0, 8).map((m) => ({ id: m.id, label: m.title, hint: String(m.year ?? ''), to: `/movies/${m.id}`, cover: m.coverUrl })),
+      ...(films.data?.items ?? []).slice(0, 8).map((m) => ({ id: m.id, label: m.title, hint: [m.year, m.people?.[0]].filter(Boolean).join(', '), to: `/movies/${m.id}`, cover: m.coverUrl })),
+      ...(term ? [{ id: 'all-results', label: t('palette.allResults', { q: term }), to: `/library?q=${encodeURIComponent(term)}`, icon: Search }] : []),
       ...(rooms.data?.rooms ?? []).filter((r) => match(r.name) || match(r.movie.title)).slice(0, 4).map((r) => ({ id: r.id, label: r.name, hint: r.movie.title, to: `/rooms/${r.id}`, icon: Tv })),
       ...pages.filter((p) => match(p.label)),
     ];

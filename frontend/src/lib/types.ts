@@ -146,3 +146,42 @@ export interface CallPeer {
   userId: string;
   username: string;
 }
+
+export interface Provider {
+  name: string;
+  logoUrl: string | null;
+}
+
+/** What TMDb, OMDb and Wikipedia add to a film page; null when none of them knows the film. */
+export interface MovieExtras {
+  tagline: string | null;
+  status: string | null;
+  originalTitle: string | null;
+  budget: number | null;
+  revenue: number | null;
+  homepage: string | null;
+  votes: number | null;
+  companies: { name: string; logoUrl: string | null }[];
+  countries: string[];
+  languages: string[];
+  collection: { name: string; posterUrl: string | null } | null;
+  certification: string | null;
+  keywords: string[];
+  gallery: string[];
+  videos: { key: string; name: string; type: string }[];
+  providers: { region: string; link: string | null; stream: Provider[]; free: Provider[]; rent: Provider[]; buy: Provider[] } | null;
+  externalIds: { imdb: string | null; wikidata: string | null; facebook: string | null; instagram: string | null; twitter: string | null };
+  reviews: { author: string; rating: number | null; excerpt: string; url: string | null }[];
+  related: MovieCard[];
+  omdb: {
+    imdbRating: string | null;
+    imdbVotes: string | null;
+    rottenTomatoes: string | null;
+    metacritic: string | null;
+    awards: string | null;
+    boxOffice: string | null;
+    rated: string | null;
+    writers: string | null;
+  } | null;
+  wiki: { lang: string; title: string; extract: string; url: string }[];
+}

@@ -185,7 +185,8 @@
       "mind": "Casse-tête",
       "epic": "Grande aventure"
     },
-    "continue": "Reprendre"
+    "continue": "Reprendre",
+    "closeMatches": "Pas de résultat exact, voici des orthographes proches."
   },
   "movie": {
     "notFound": "Ce film n'existe pas.",
@@ -220,7 +221,47 @@
     "rateTitle": "Noter ce film",
     "youGave_one": "Vous lui avez donné {{count}} étoile.",
     "youGave_other": "Vous lui avez donné {{count}} étoiles.",
-    "rateHelp": "Touchez une étoile pour le noter après l'avoir vu."
+    "rateHelp": "Touchez une étoile pour le noter après l'avoir vu.",
+    "readMore": "Lire la suite",
+    "readLess": "Réduire",
+    "votes_one": "{{count}} vote",
+    "votes_other": "{{count}} votes",
+    "votesText": "{{votes}} votes",
+    "critics": "Critiques",
+    "viewers_one": "{{count}} spectateur Gloam",
+    "viewers_other": "{{count}} spectateurs Gloam",
+    "scores": "Notes",
+    "about": "À propos du film",
+    "fromWikipedia": "Sur Wikipédia",
+    "whereToWatch": "Où le regarder",
+    "offersIn": "Offres de streaming en {{region}}.",
+    "alsoHere": "Il est aussi visible en entier ici, gratuitement.",
+    "stream": "Streaming",
+    "freeWithAds": "Gratuit",
+    "rent": "Location",
+    "buy": "Achat",
+    "offersSource": "Offres par JustWatch",
+    "stills": "Images",
+    "stillOf": "Image {{n}} de {{title}}",
+    "videos": "Bandes-annonces et extraits",
+    "reviews": "Critiques",
+    "fullReview": "Critique complète",
+    "moreLikeThis": "Dans le même esprit",
+    "originalTitle": "Titre original",
+    "certificate": "Âge conseillé",
+    "writers": "Scénario",
+    "countries": "Pays",
+    "spoken": "Langues parlées",
+    "budget": "Budget",
+    "boxOffice": "Box-office",
+    "awards": "Récompenses",
+    "collection": "Saga",
+    "status": "Statut",
+    "homepage": "Site officiel",
+    "partOf": "Fait partie de",
+    "keywords": "Mots-clés",
+    "companies": "Produit par",
+    "runtime": "Durée"
   },
   "player": {
     "preparing": "Démarrage du projecteur…",
@@ -257,7 +298,12 @@
       "m": "Moyenne",
       "l": "Grande"
     },
-    "ambient": "Lumière d'ambiance"
+    "ambient": "Lumière d'ambiance",
+    "seats": "Place {{seat}}",
+    "pickSeat": "Choisir sa place",
+    "pickSeatHelp": "Touchez une place libre, la caméra s'y déplace.",
+    "seatFixed": "Votre place vient de votre ticket.",
+    "done": "Terminé"
   },
   "apiClients": {
     "title": "Accès API",
@@ -344,7 +390,15 @@
       "clap": "Applaudir"
     },
     "chatResting": "Le chat se repose pendant le film.",
-    "showChat": "Afficher le chat"
+    "showChat": "Afficher le chat",
+    "ticketAnytime": "À tout moment",
+    "ticketHall": "Salle 1",
+    "ticketTime": "Heure",
+    "ticketRoom": "Salle",
+    "ticketNo": "N°",
+    "ticketSmallPrint": "Entrée pour une séance privée organisée par {{host}}. Gardez-le : votre ticket reste dans votre collection après le film.",
+    "ticketFront": "Voir le recto",
+    "ticketBack": "Retourner le ticket"
   },
   "join": {
     "title": "Vous êtes invité",
@@ -364,7 +418,8 @@
     "label": "Rechercher films, salles et pages",
     "placeholder": "Un film, une salle ou une page",
     "searching": "Recherche…",
-    "empty": "Aucun résultat. Essayez un titre ou un acteur."
+    "empty": "Aucun résultat. Essayez un titre ou un acteur.",
+    "allResults": "Tous les films pour « {{q}} »"
   },
   "watchlist": {
     "add": "Ajouter à ma liste",

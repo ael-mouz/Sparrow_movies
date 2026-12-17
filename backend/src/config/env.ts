@@ -26,6 +26,7 @@ const schema = z.object({
   DEV_TORRENT_HOSTS: optional,
   TMDB_API_KEY: optional,
   OPENSUBTITLES_API_KEY: optional,
+  OMDB_API_KEY: optional,
 
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: z.coerce.number().int().positive().default(1025),

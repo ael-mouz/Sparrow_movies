@@ -25,6 +25,8 @@ export interface MovieRow {
   imdb_id: string | null;
   language: string | null;
   enriched_at: Date | null;
+  hidden?: boolean;
+  license_url?: string | null;
 }
 
 export const SORTS = {
@@ -55,14 +57,17 @@ export class MoviesRepo {
   async upsertMany(movies: SourceMovie[]): Promise<void> {
     for (const m of movies) {
       await this.db.query(
-        `INSERT INTO movies (source, source_id, title, year, summary, cover_url, genres, torrent_url, popularity, tmdb_id, release_date)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        `INSERT INTO movies (source, source_id, title, year, summary, cover_url, genres, torrent_url, popularity, tmdb_id, release_date, license_url, hidden)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          ON CONFLICT (source, source_id) DO UPDATE SET
            popularity = EXCLUDED.popularity,
+           title = CASE WHEN movies.tmdb_id IS NULL THEN EXCLUDED.title ELSE movies.title END,
+           license_url = EXCLUDED.license_url,
+           hidden = EXCLUDED.hidden,
            torrent_url = EXCLUDED.torrent_url,
            release_date = COALESCE(EXCLUDED.release_date, movies.release_date),
            updated_at = now()`,
-        [m.source, m.sourceId, m.title.slice(0, 300), m.year, m.summary, m.coverUrl, m.genres, m.torrentUrl, m.popularity, m.tmdbId ?? null, m.releaseDate ?? null],
+        [m.source, m.sourceId, m.title.slice(0, 300), m.year, m.summary, m.coverUrl, m.genres, m.torrentUrl, m.popularity, m.tmdbId ?? null, m.releaseDate ?? null, m.licenseUrl ?? null, m.hidden ?? false],
       );
     }
   }
@@ -101,7 +106,7 @@ export class MoviesRepo {
           SELECT m.*, (w.user_id IS NOT NULL) AS watched, 'free' AS row,
                  row_number() OVER (ORDER BY m.year DESC NULLS LAST, m.popularity DESC) AS pos
             FROM movies m LEFT JOIN watched w ON w.movie_id = m.id AND w.user_id = $1
-           WHERE m.torrent_url IS NOT NULL) f
+           WHERE m.torrent_url IS NOT NULL AND NOT m.hidden) f
          WHERE f.pos <= $2)
        ORDER BY row, pos`,
       [userId, limit],
@@ -119,19 +124,30 @@ export class MoviesRepo {
 
   async byId(id: string): Promise<MovieRow | undefined> {
     if (!isUuid(id)) return undefined;
-    const { rows } = await this.db.query<MovieRow>('SELECT * FROM movies WHERE id = $1', [id]);
+    const { rows } = await this.db.query<MovieRow>('SELECT * FROM movies WHERE id = $1 AND NOT hidden', [id]);
     return rows[0];
   }
 
   /** Filtering, sorting and paging all happen in SQL with bound parameters. */
-  async library(q: LibraryQuery) {
-    const where: string[] = [];
+  async library(q: LibraryQuery): Promise<{ items: (MovieRow & { watched: boolean })[]; hasMore: boolean; fuzzy?: boolean }> {
+    const exact = await this.query(q, false);
+    // nothing has those exact words: fall back to close spellings ("godfahter" finds "The Godfather")
+    if (q.q && exact.items.length === 0 && q.offset === 0) return { ...(await this.query(q, true)), fuzzy: true };
+    return exact;
+  }
+
+  private async query(q: LibraryQuery, fuzzy: boolean) {
+    const where: string[] = ['NOT m.hidden'];
     const args: unknown[] = [q.userId];
     const arg = (v: unknown) => {
       args.push(v);
       return `$${args.length}`;
     };
-    if (q.q) where.push(`m.title ILIKE ${arg(`%${q.q.replace(/[\\%_]/g, '\\$&')}%`)}`);
+    if (q.q) {
+      // the title or a cast member's name contains the words, or is close to them (typos)
+      const term = q.q.toLowerCase().trim();
+      where.push(fuzzy ? `word_similarity(${arg(term)}, m.search_text) > 0.4` : `m.search_text LIKE ${arg(`%${term.replace(/[\\%_]/g, '\\$&')}%`)}`);
+    }
     if (q.genre) where.push(`${arg(q.genre)} = ANY (m.genres)`);
     if (q.minRating !== undefined) where.push(`m.rating >= ${arg(q.minRating)}`);
     if (q.yearFrom !== undefined) where.push(`m.year >= ${arg(q.yearFrom)}`);
@@ -149,9 +165,25 @@ export class MoviesRepo {
     return { items: rows.slice(0, q.limit), hasMore: rows.length > q.limit };
   }
 
+  /** Instant suggestions while typing: local catalog only, best match first. */
+  async suggest(term: string, limit: number): Promise<MovieRow[]> {
+    const t = term.toLowerCase().trim();
+    if (!t) return [];
+    const { rows } = await this.db.query<MovieRow>(
+      `SELECT m.* FROM movies m
+        WHERE NOT m.hidden AND (m.search_text LIKE $1 OR $2 <% m.search_text)
+        ORDER BY (lower(m.title) LIKE $3) DESC,
+                 greatest(similarity(lower(m.title), $2), word_similarity($2, m.search_text)) DESC,
+                 m.popularity DESC
+        LIMIT $4`,
+      [`%${t.replace(/[\\%_]/g, '\\$&')}%`, t, `${t.replace(/[\\%_]/g, '\\$&')}%`, limit],
+    );
+    return rows;
+  }
+
   async genres(): Promise<string[]> {
     const { rows } = await this.db.query<{ g: string }>(
-      `SELECT g FROM movies, unnest(genres) g GROUP BY g ORDER BY count(*) DESC, g LIMIT 40`,
+      `SELECT g FROM movies, unnest(genres) g WHERE NOT hidden GROUP BY g ORDER BY count(*) DESC, g LIMIT 40`,
     );
     return rows.map((r) => r.g);
   }
@@ -175,7 +207,7 @@ export class MoviesRepo {
 
   async needingEnrichment(limit: number): Promise<MovieRow[]> {
     const { rows } = await this.db.query<MovieRow>(
-      'SELECT * FROM movies WHERE enriched_at IS NULL ORDER BY popularity DESC LIMIT $1',
+      'SELECT * FROM movies WHERE enriched_at IS NULL AND NOT hidden ORDER BY popularity DESC LIMIT $1',
       [limit],
     );
     return rows;
@@ -205,7 +237,7 @@ export function movieCard(m: MovieRow & { watched?: boolean }) {
     title: m.title,
     year: m.year,
     rating: m.rating === null ? null : Number(m.rating),
-    coverUrl: imageUrl(m.cover_url),
+    coverUrl: imageUrl(m.cover_url, 342),
     backdropUrl: imageUrl(m.backdrop_url, 1280),
     playable: m.torrent_url !== null,
     hasTrailer: m.trailer_key !== null,

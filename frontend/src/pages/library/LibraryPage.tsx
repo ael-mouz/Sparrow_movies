@@ -12,6 +12,7 @@ import { Spotlight } from './Spotlight';
 interface Page {
   page: number;
   hasMore: boolean;
+  fuzzy?: boolean;
   items: MovieCard[];
 }
 
@@ -125,6 +126,7 @@ export function LibraryPage() {
           <h2 id="grid-title" className="scroll-mt-24 text-2xl sm:text-3xl">
             {q ? t('library.resultsFor', { q }) : mood ? t(`library.moods.${mood.id}`) : (filters.genre ?? (rows.length ? t('library.everything') : t('library.popular')))}
           </h2>
+          {q && list.data?.pages[0]?.fuzzy && <p className="w-full text-sm text-haze sm:order-last">{t('library.closeMatches')}</p>}
           <div className="flex items-center gap-2">
             <label className="sr-only" htmlFor="sort">{t('library.sortBy')}</label>
             <select id="sort" className="field h-10 w-auto cursor-pointer rounded-full pr-8 text-sm font-semibold" value={filters.sort ?? (q ? 'name' : 'popular')} onChange={(e) => setFilter('sort', e.target.value)}>

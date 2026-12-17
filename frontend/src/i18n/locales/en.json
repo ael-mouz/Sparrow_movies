@@ -185,7 +185,8 @@
       "mind": "Bend my mind",
       "epic": "Big adventure"
     },
-    "continue": "Continue watching"
+    "continue": "Continue watching",
+    "closeMatches": "No exact match, so here are close spellings."
   },
   "movie": {
     "notFound": "This film doesn't exist.",
@@ -220,7 +221,47 @@
     "rateTitle": "Rate this film",
     "youGave_one": "You gave it {{count}} star.",
     "youGave_other": "You gave it {{count}} stars.",
-    "rateHelp": "Tap a star to rate it once you have watched it."
+    "rateHelp": "Tap a star to rate it once you have watched it.",
+    "readMore": "Read more",
+    "readLess": "Show less",
+    "votes_one": "{{count}} vote",
+    "votes_other": "{{count}} votes",
+    "votesText": "{{votes}} votes",
+    "critics": "Critics",
+    "viewers_one": "{{count}} Gloam viewer",
+    "viewers_other": "{{count}} Gloam viewers",
+    "scores": "Scores",
+    "about": "About the film",
+    "fromWikipedia": "From Wikipedia",
+    "whereToWatch": "Where to watch",
+    "offersIn": "Streaming offers in {{region}}.",
+    "alsoHere": "It also plays in full here, free.",
+    "stream": "Stream",
+    "freeWithAds": "Free",
+    "rent": "Rent",
+    "buy": "Buy",
+    "offersSource": "Offers by JustWatch",
+    "stills": "Stills",
+    "stillOf": "Still {{n}} from {{title}}",
+    "videos": "Trailers and clips",
+    "reviews": "Reviews",
+    "fullReview": "Full review",
+    "moreLikeThis": "More like this",
+    "originalTitle": "Original title",
+    "certificate": "Age rating",
+    "writers": "Writers",
+    "countries": "Countries",
+    "spoken": "Spoken languages",
+    "budget": "Budget",
+    "boxOffice": "Box office",
+    "awards": "Awards",
+    "collection": "Series",
+    "status": "Status",
+    "homepage": "Official site",
+    "partOf": "Part of",
+    "keywords": "Keywords",
+    "companies": "Made by",
+    "runtime": "Running time"
   },
   "player": {
     "preparing": "Starting the projector…",
@@ -257,7 +298,12 @@
       "m": "Medium",
       "l": "Large"
     },
-    "ambient": "Ambient light"
+    "ambient": "Ambient light",
+    "seats": "Seat {{seat}}",
+    "pickSeat": "Choose your seat",
+    "pickSeatHelp": "Tap a free seat and the camera moves there.",
+    "seatFixed": "Your seat comes from your ticket.",
+    "done": "Done"
   },
   "apiClients": {
     "title": "API access",
@@ -344,7 +390,15 @@
       "clap": "Applause"
     },
     "chatResting": "Chat is resting while the film plays.",
-    "showChat": "Show chat"
+    "showChat": "Show chat",
+    "ticketAnytime": "Any time",
+    "ticketHall": "Hall 1",
+    "ticketTime": "Time",
+    "ticketRoom": "Room",
+    "ticketNo": "No.",
+    "ticketSmallPrint": "Admits one to a private screening hosted by {{host}}. Keep it: your stub stays in your collection after the film.",
+    "ticketFront": "Show the front",
+    "ticketBack": "Turn the ticket over"
   },
   "join": {
     "title": "You're invited",
@@ -364,7 +418,8 @@
     "label": "Search films, rooms and pages",
     "placeholder": "Search a film, a room or a page",
     "searching": "Searching…",
-    "empty": "Nothing matches that. Try a title or an actor."
+    "empty": "Nothing matches that. Try a title or an actor.",
+    "allResults": "See every film for “{{q}}”"
   },
   "watchlist": {
     "add": "Add to watchlist",

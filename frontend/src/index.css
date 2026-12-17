@@ -188,3 +188,19 @@ h1, h2, h3 {
   100% { opacity: 0; transform: translate(var(--dx, 0px), -260px) scale(1.1); }
 }
 @keyframes roll { from { transform: translateY(0); } to { transform: translateY(var(--to)); } }
+
+/* a film with no wide picture: a curtain lit in the poster's own colour */
+.film-wall {
+  background:
+    radial-gradient(60rem 36rem at 72% 18%, color-mix(in srgb, var(--tone, #d9a95b) 50%, transparent), transparent 70%),
+    radial-gradient(40rem 30rem at 12% 85%, color-mix(in srgb, var(--tone, #d9a95b) 22%, transparent), transparent 70%),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.22) 0 2px, transparent 2px 46px, rgb(255 240 220 / 0.035) 46px 60px, transparent 60px 92px),
+    var(--color-dusk);
+}
+.film-wall::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.09;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
