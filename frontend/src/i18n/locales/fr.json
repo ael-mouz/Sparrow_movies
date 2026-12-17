@@ -472,5 +472,22 @@
     "filmCount_one": "{{count}} film",
     "filmCount_other": "{{count}} films",
     "ratings": "Vous avez noté {{count}} films, {{average}} étoiles en moyenne."
+  },
+  "errors": {
+    "void": "Non valable",
+    "stub": "Code",
+    "notFoundLabel": "Mauvaise salle",
+    "notFoundBody": "Le lien est peut-être ancien ou mal saisi, ou le film a quitté la programmation.",
+    "browse": "Parcourir les films",
+    "crashLabel": "Panne de projecteur",
+    "crashTitle": "Quelque chose a cassé de notre côté.",
+    "crashBody": "La page ne s'est pas chargée. Réessayez, et si cela continue, revenez dans quelques minutes.",
+    "updateLabel": "Nouvelle programmation",
+    "updateTitle": "Gloam vient d'être mis à jour.",
+    "updateBody": "Cette page venait de la version précédente. Rechargez pour obtenir la nouvelle.",
+    "offlineLabel": "Pas de signal",
+    "offlineTitle": "Vous êtes hors ligne.",
+    "offlineBody": "Vérifiez votre connexion, puis réessayez.",
+    "retry": "Réessayer"
   }
 }

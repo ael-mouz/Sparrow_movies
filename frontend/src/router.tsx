@@ -3,10 +3,13 @@ import { GuestOnly, RequireAuth } from './auth/RequireAuth';
 import { Layout } from './components/Layout';
 import { HomePage } from './pages/HomePage';
 import { LibraryPage } from './pages/library/LibraryPage';
+import { ErrorPage } from './pages/ErrorPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 export const router = createBrowserRouter([
   {
     element: <Layout />,
+    errorElement: <ErrorPage />,
     // shown only while the first page's code loads
     hydrateFallbackElement: <div className="min-h-dvh bg-night" />,
     children: [
@@ -37,7 +40,7 @@ export const router = createBrowserRouter([
           { path: 'join/:code', lazy: () => import('./pages/rooms/JoinPage').then((m) => ({ Component: m.JoinPage })) },
         ],
       },
-      { path: '*', lazy: () => import('./pages/NotFoundPage').then((m) => ({ Component: m.NotFoundPage })) },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ]);

@@ -472,5 +472,22 @@
     "filmCount_one": "{{count}} film",
     "filmCount_other": "{{count}} films",
     "ratings": "You rated {{count}} films, {{average}} stars on average."
+  },
+  "errors": {
+    "void": "Not valid",
+    "stub": "Code",
+    "notFoundLabel": "Wrong hall",
+    "notFoundBody": "The link may be old or mistyped, or the film was taken off the programme.",
+    "browse": "Browse films",
+    "crashLabel": "Projector fault",
+    "crashTitle": "Something broke on our side.",
+    "crashBody": "The page stopped loading. Try again, and if it keeps happening, come back in a few minutes.",
+    "updateLabel": "New programme",
+    "updateTitle": "Gloam was just updated.",
+    "updateBody": "This page was from the previous version. Reload to get the new one.",
+    "offlineLabel": "No signal",
+    "offlineTitle": "You're offline.",
+    "offlineBody": "Check your connection, then try again.",
+    "retry": "Try again"
   }
 }
