@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import { imageUrl } from '../images/proxy.js';
 import { isUuid } from '../users/repo.js';
 import type { Enrichment } from './metadata/tmdb.js';
 import type { SourceMovie } from './sources/types.js';
@@ -145,7 +146,7 @@ export function movieCard(m: MovieRow & { watched?: boolean }) {
     title: m.title,
     year: m.year,
     rating: m.rating === null ? null : Number(m.rating),
-    coverUrl: m.cover_url,
+    coverUrl: imageUrl(m.cover_url),
     genres: m.genres,
     watched: Boolean(m.watched),
   };

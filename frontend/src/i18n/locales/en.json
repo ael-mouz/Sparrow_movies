@@ -74,6 +74,60 @@
     "memberSince": "Member since {{date}}"
   },
   "library": {
-    "soon": "The film library opens in the next phase."
+    "popular": "Popular now",
+    "resultsFor": "Results for “{{q}}”",
+    "filters": "Sort and filter",
+    "sortBy": "Sort by",
+    "order": "Order",
+    "orderDefault": "Default order",
+    "asc": "Ascending",
+    "desc": "Descending",
+    "genre": "Genre",
+    "allGenres": "All genres",
+    "minRating": "Minimum rating",
+    "anyRating": "Any rating",
+    "yearFrom": "From year",
+    "yearTo": "To year",
+    "error": "The library couldn't load. Try again in a moment.",
+    "empty": "No films match. Try another search or fewer filters.",
+    "watched": "Watched",
+    "sort": {
+      "popular": "Popularity",
+      "name": "Name",
+      "year": "Year",
+      "rating": "Rating"
+    }
+  },
+  "movie": {
+    "notFound": "This film doesn't exist.",
+    "length": "Length",
+    "language": "Language",
+    "director": "Director",
+    "producers": "Producers",
+    "subtitles": "Subtitles",
+    "cast": "Main cast",
+    "watch": "Watch",
+    "watchAgain": "Watch again",
+    "comments": "Comments",
+    "writeComment": "Share what you thought…",
+    "post": "Post",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "player": {
+    "preparing": "Preparing the projector… the download is starting.",
+    "unavailable": "This film can't be streamed right now. Try again later.",
+    "seek": "Position",
+    "status": "{{progress}}% downloaded on the server · {{peers}} peers"
+  },
+  "apiClients": {
+    "title": "API access",
+    "help": "Create client credentials to use the public REST API (see docs/API.md).",
+    "create": "Create credentials",
+    "secretOnce": "Copy the secret now: it won't be shown again.",
+    "revoke": "Revoke",
+    "none": "No API clients yet."
   }
 }

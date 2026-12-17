@@ -6,7 +6,8 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { HomePage } from './pages/HomePage';
-import { LibraryPage } from './pages/LibraryPage';
+import { LibraryPage } from './pages/library/LibraryPage';
+import { MoviePage } from './pages/movie/MoviePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ProfilePage } from './pages/profile/ProfilePage';
 import { UserPage } from './pages/profile/UserPage';
@@ -29,6 +30,7 @@ export const router = createBrowserRouter([
         element: <RequireAuth />,
         children: [
           { path: 'library', element: <LibraryPage /> },
+          { path: 'movies/:id', element: <MoviePage /> },
           { path: 'profile', element: <ProfilePage /> },
           { path: 'users/:id', element: <UserPage /> },
         ],

@@ -10,6 +10,7 @@ import { authRoutes } from './auth/routes.js';
 import { Sessions } from './auth/session.js';
 import type { Env } from './config/env.js';
 import { errorHandler, notFound } from './http/errors.js';
+import { imageRoutes } from './images/proxy.js';
 import { sameOrigin } from './http/security.js';
 import type { Mailer } from './mail/mailer.js';
 import { CommentsRepo } from './movies/comments.js';
@@ -82,6 +83,7 @@ export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, 
   // public REST API: Bearer tokens only, no cookies
   app.use('/api/v1', publicApi({ env, users, movies, comments, clients, downloads, fetchImage }));
 
+  app.use('/api', imageRoutes(env.STORAGE_DIR));
   app.use('/api', sameOrigin(env.PUBLIC_URL), sessions.load);
   app.use('/api/auth', authRoutes({ env, db, users, sessions, mailer }), oauthRoutes({ env, users, sessions }));
   app.use('/api', userRoutes({ users, sessions, storageDir: env.STORAGE_DIR }), multerErrors);

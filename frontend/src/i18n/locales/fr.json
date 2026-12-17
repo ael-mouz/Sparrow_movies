@@ -74,6 +74,60 @@
     "memberSince": "Membre depuis le {{date}}"
   },
   "library": {
-    "soon": "La bibliothèque ouvre à la prochaine étape."
+    "popular": "Populaires",
+    "resultsFor": "Résultats pour « {{q}} »",
+    "filters": "Trier et filtrer",
+    "sortBy": "Trier par",
+    "order": "Ordre",
+    "orderDefault": "Ordre par défaut",
+    "asc": "Croissant",
+    "desc": "Décroissant",
+    "genre": "Genre",
+    "allGenres": "Tous les genres",
+    "minRating": "Note minimale",
+    "anyRating": "Toutes les notes",
+    "yearFrom": "Depuis",
+    "yearTo": "Jusqu'à",
+    "error": "La bibliothèque n'a pas pu se charger. Réessayez dans un instant.",
+    "empty": "Aucun film ne correspond. Essayez une autre recherche ou moins de filtres.",
+    "watched": "Vu",
+    "sort": {
+      "popular": "Popularité",
+      "name": "Nom",
+      "year": "Année",
+      "rating": "Note"
+    }
+  },
+  "movie": {
+    "notFound": "Ce film n'existe pas.",
+    "length": "Durée",
+    "language": "Langue",
+    "director": "Réalisation",
+    "producers": "Production",
+    "subtitles": "Sous-titres",
+    "cast": "Distribution",
+    "watch": "Regarder",
+    "watchAgain": "Revoir",
+    "comments": "Commentaires",
+    "writeComment": "Partagez votre avis…",
+    "post": "Publier",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "save": "Enregistrer",
+    "cancel": "Annuler"
+  },
+  "player": {
+    "preparing": "Préparation du projecteur… le téléchargement démarre.",
+    "unavailable": "Ce film ne peut pas être diffusé pour le moment. Réessayez plus tard.",
+    "seek": "Position",
+    "status": "{{progress}} % téléchargés sur le serveur · {{peers}} pairs"
+  },
+  "apiClients": {
+    "title": "Accès API",
+    "help": "Créez des identifiants pour utiliser l'API REST publique (voir docs/API.md).",
+    "create": "Créer des identifiants",
+    "secretOnce": "Copiez le secret maintenant : il ne sera plus affiché.",
+    "revoke": "Révoquer",
+    "none": "Aucun client API pour l'instant."
   }
 }

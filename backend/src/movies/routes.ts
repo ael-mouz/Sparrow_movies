@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireAuth } from '../auth/session.js';
 import { HttpError } from '../http/errors.js';
 import { commentBody, commentJson, type CommentsRepo } from './comments.js';
+import { imageUrl } from '../images/proxy.js';
 import type { Library } from './library.js';
 import { movieCard, SORTS, type MovieRow, type MoviesRepo } from './repo.js';
 
@@ -30,7 +31,7 @@ export function movieDetails(m: MovieRow, extra: { watched: boolean; commentCoun
     cast: {
       directors: m.cast_json.directors ?? [],
       producers: m.cast_json.producers ?? [],
-      actors: m.cast_json.actors ?? [],
+      actors: (m.cast_json.actors ?? []).map((a) => ({ ...a, photoUrl: imageUrl(a.photoUrl) })),
     },
     commentCount: extra.commentCount,
     subtitles: extra.subtitles,

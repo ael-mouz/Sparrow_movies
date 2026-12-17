@@ -6,6 +6,7 @@ import { Avatar } from '../../components/Avatar';
 import { Alert, Field, FormCard, SubmitButton } from '../../components/form';
 import { api } from '../../lib/api';
 import { check, rules, type Errors } from '../../lib/validation';
+import { ApiClients } from './ApiClients';
 
 const MAX_AVATAR = 2 * 1024 * 1024;
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
@@ -69,6 +70,7 @@ export function ProfilePage() {
   const err = (k: string) => (errors[k] ? t(errors[k]) : undefined);
 
   return (
+    <>
     <FormCard title={t('profile.title')}>
       <div className="mb-6 flex items-center gap-4">
         <Avatar url={me.avatarUrl} name={me.username} size={72} />
@@ -114,5 +116,7 @@ export function ProfilePage() {
         <SubmitButton busy={save.isPending}>{t('profile.save')}</SubmitButton>
       </form>
     </FormCard>
+    <ApiClients />
+    </>
   );
 }

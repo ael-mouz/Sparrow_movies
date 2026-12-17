@@ -10,7 +10,8 @@
     "migrate": "tsx --env-file-if-exists=../.env src/db/migrate.ts",
     "lint": "eslint src test",
     "typecheck": "tsc --noEmit",
-    "test": "NODE_OPTIONS=--disable-warning=DEP0169 vitest run"
+    "test": "NODE_OPTIONS=--disable-warning=DEP0169 vitest run",
+    "seed:demo": "tsx --env-file-if-exists=../.env src/db/seed-demo.ts"
   },
   "dependencies": {
     "argon2": "^0.45.3",
