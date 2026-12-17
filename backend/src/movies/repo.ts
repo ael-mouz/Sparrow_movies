@@ -14,6 +14,10 @@ export interface MovieRow {
   runtime_min: number | null;
   summary: string | null;
   cover_url: string | null;
+  backdrop_url: string | null;
+  trailer_key: string | null;
+  release_date: Date | null;
+  tmdb_id: number | null;
   genres: string[];
   cast_json: Partial<Enrichment['cast']>;
   torrent_url: string | null;
@@ -36,6 +40,8 @@ export interface LibraryQuery {
   minRating?: number;
   yearFrom?: number;
   yearTo?: number;
+  /** only films that play in full */
+  playable?: boolean;
   sort: keyof typeof SORTS;
   order: 'asc' | 'desc';
   limit: number;
@@ -49,15 +55,60 @@ export class MoviesRepo {
   async upsertMany(movies: SourceMovie[]): Promise<void> {
     for (const m of movies) {
       await this.db.query(
-        `INSERT INTO movies (source, source_id, title, year, summary, cover_url, genres, torrent_url, popularity)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        `INSERT INTO movies (source, source_id, title, year, summary, cover_url, genres, torrent_url, popularity, tmdb_id, release_date)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          ON CONFLICT (source, source_id) DO UPDATE SET
            popularity = EXCLUDED.popularity,
            torrent_url = EXCLUDED.torrent_url,
+           release_date = COALESCE(EXCLUDED.release_date, movies.release_date),
            updated_at = now()`,
-        [m.source, m.sourceId, m.title.slice(0, 300), m.year, m.summary, m.coverUrl, m.genres, m.torrentUrl, m.popularity],
+        [m.source, m.sourceId, m.title.slice(0, 300), m.year, m.summary, m.coverUrl, m.genres, m.torrentUrl, m.popularity, m.tmdbId ?? null, m.releaseDate ?? null],
       );
     }
+  }
+
+  /** Replaces one of TMDb's lists with these films, in this order. */
+  async setList(list: string, movies: { source: string; sourceId: string }[]): Promise<void> {
+    const client = await this.db.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('DELETE FROM movie_lists WHERE list = $1', [list]);
+      await client.query(
+        `INSERT INTO movie_lists (list, movie_id, rank)
+         SELECT $1, m.id, x.rank FROM unnest($2::text[], $3::text[]) WITH ORDINALITY AS x(source, source_id, rank)
+         JOIN movies m ON m.source = x.source AND m.source_id = x.source_id
+         ON CONFLICT DO NOTHING`,
+        [list, movies.map((m) => m.source), movies.map((m) => m.sourceId)],
+      );
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  /** The browse page's rows: TMDb's lists, and the newest films that play in full. */
+  async rows(userId: string, limit: number) {
+    const { rows } = await this.db.query<MovieRow & { watched: boolean; row: string }>(
+      `(SELECT m.*, (w.user_id IS NOT NULL) AS watched, l.list AS row, l.rank AS pos
+          FROM movie_lists l JOIN movies m ON m.id = l.movie_id
+          LEFT JOIN watched w ON w.movie_id = m.id AND w.user_id = $1
+         WHERE l.rank <= $2)
+       UNION ALL
+       (SELECT * FROM (
+          SELECT m.*, (w.user_id IS NOT NULL) AS watched, 'free' AS row,
+                 row_number() OVER (ORDER BY m.year DESC NULLS LAST, m.popularity DESC) AS pos
+            FROM movies m LEFT JOIN watched w ON w.movie_id = m.id AND w.user_id = $1
+           WHERE m.torrent_url IS NOT NULL) f
+         WHERE f.pos <= $2)
+       ORDER BY row, pos`,
+      [userId, limit],
+    );
+    const byRow = new Map<string, typeof rows>();
+    for (const r of rows) byRow.set(r.row, [...(byRow.get(r.row) ?? []), r]);
+    return byRow;
   }
 
   async byId(id: string): Promise<MovieRow | undefined> {
@@ -79,6 +130,7 @@ export class MoviesRepo {
     if (q.minRating !== undefined) where.push(`m.rating >= ${arg(q.minRating)}`);
     if (q.yearFrom !== undefined) where.push(`m.year >= ${arg(q.yearFrom)}`);
     if (q.yearTo !== undefined) where.push(`m.year <= ${arg(q.yearTo)}`);
+    if (q.playable) where.push('m.torrent_url IS NOT NULL');
     const order = `${SORTS[q.sort]} ${q.order === 'asc' ? 'ASC' : 'DESC'} NULLS LAST, m.id`;
     const { rows } = await this.db.query<MovieRow & { watched: boolean }>(
       `SELECT m.*, (w.user_id IS NOT NULL) AS watched
@@ -133,9 +185,10 @@ export class MoviesRepo {
          tmdb_id = $2, imdb_id = $3, summary = COALESCE($4, summary), runtime_min = $5, rating = $6,
          cover_url = COALESCE($7, cover_url), language = $8,
          genres = CASE WHEN cardinality($9::text[]) > 0 THEN $9::text[] ELSE genres END,
-         cast_json = $10, enriched_at = now(), updated_at = now()
+         cast_json = $10, backdrop_url = COALESCE($11, backdrop_url), trailer_key = $12,
+         release_date = COALESCE($13::date, release_date), enriched_at = now(), updated_at = now()
        WHERE id = $1`,
-      [id, e.tmdbId, e.imdbId, e.summary, e.runtimeMin, e.rating, e.coverUrl, e.language, e.genres, JSON.stringify(e.cast)],
+      [id, e.tmdbId, e.imdbId, e.summary, e.runtimeMin, e.rating, e.coverUrl, e.language, e.genres, JSON.stringify(e.cast), e.backdropUrl, e.trailerKey, e.releaseDate],
     );
   }
 }
@@ -147,6 +200,9 @@ export function movieCard(m: MovieRow & { watched?: boolean }) {
     year: m.year,
     rating: m.rating === null ? null : Number(m.rating),
     coverUrl: imageUrl(m.cover_url),
+    backdropUrl: imageUrl(m.backdrop_url, 1280),
+    playable: m.torrent_url !== null,
+    hasTrailer: m.trailer_key !== null,
     genres: m.genres,
     watched: Boolean(m.watched),
   };

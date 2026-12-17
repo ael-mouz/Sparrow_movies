@@ -40,7 +40,9 @@ export function roomRoutes({ rooms, movies, sessions, hub }: RoomDeps) {
 
   r.post('/rooms', createLimit, async (req, res) => {
     const body = createRoom.parse(req.body);
-    if (!(await movies.byId(body.movieId))) throw new HttpError(404, 'Movie not found');
+    const movie = await movies.byId(body.movieId);
+    if (!movie) throw new HttpError(404, 'Movie not found');
+    if (!movie.torrent_url) throw new HttpError(422, 'Only the trailer of this film is available, so it cannot be screened in a room');
     const room = await rooms.create(req.userId!, body.movieId, body.name, body.startsAt);
     res.status(201).location(`/api/rooms/${room.id}`).json(roomJson(room, req.userId!));
   });

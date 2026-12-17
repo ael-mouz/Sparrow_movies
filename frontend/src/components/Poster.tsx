@@ -1,16 +1,16 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { Star } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { api } from '../lib/api';
-import type { MovieCard, MovieDetails } from '../lib/types';
+import type { MovieCard } from '../lib/types';
+import { usePrefetchMovie } from '../lib/usePrefetchMovie';
 
-export function Rating({ value }: { value: number | null }) {
+export function Rating({ value, className = '' }: { value: number | null; className?: string }) {
   if (value === null) return null;
   return (
-    <span className="inline-flex items-center gap-1 text-sm font-semibold text-gold">
+    <span className={`inline-flex items-center gap-1 font-semibold tabular-nums ${className}`} aria-label={`IMDb ${value.toFixed(1)}`}>
+      <Star aria-hidden="true" className="size-3.5 fill-lamp text-lamp" />
       {value.toFixed(1)}
-      <span className="rounded bg-gold px-1 text-[10px] font-bold text-black">IMDb</span>
     </span>
   );
 }
@@ -19,7 +19,7 @@ export function Cover({ url, title, className = '' }: { url: string | null; titl
   const [failed, setFailed] = useState(false);
   if (!url || failed) {
     return (
-      <div className={`grid place-items-center bg-gradient-to-br from-curtain/70 to-hall p-3 text-center text-sm font-medium ${className}`}>
+      <div className={`grid place-items-center bg-[radial-gradient(circle_at_30%_20%,#3a2c40,#1c1622)] p-4 text-center font-display text-base font-semibold text-paper/80 ${className}`}>
         {title}
       </div>
     );
@@ -33,36 +33,32 @@ export function Cover({ url, title, className = '' }: { url: string | null; titl
       onError={() => setFailed(true)}
       data-loading=""
       onLoad={(e) => e.currentTarget.removeAttribute('data-loading')}
-      className={`object-cover transition-opacity duration-500 data-[loading]:opacity-0 ${className}`}
+      className={`bg-plum object-cover transition-opacity duration-500 data-[loading]:opacity-0 ${className}`}
     />
   );
 }
 
 export function Poster({ movie }: { movie: MovieCard }) {
   const { t } = useTranslation();
-  const qc = useQueryClient();
-  // start loading the details while the pointer is on the card, so the page opens instantly
-  const prefetch = () =>
-    void qc.prefetchQuery({ queryKey: ['movie', movie.id], queryFn: () => api<MovieDetails>(`/movies/${encodeURIComponent(movie.id)}`), staleTime: 60_000 });
+  const prefetch = usePrefetchMovie(movie.id);
   return (
-    <Link
-      to={`/movies/${movie.id}`}
-      onMouseEnter={prefetch}
-      onFocus={prefetch}
-      className="group relative block overflow-hidden rounded-xl bg-white/5 ring-1 ring-white/10 transition hover:z-10 hover:scale-[1.04] hover:ring-screen/70 focus-visible:ring-2 focus-visible:ring-screen"
-    >
-      <Cover url={movie.coverUrl} title={movie.title} className={`aspect-[2/3] w-full ${movie.watched ? 'opacity-60' : ''}`} />
-      {movie.watched && (
-        <span className="absolute left-2 top-2 rounded-full bg-screen/90 px-2 py-0.5 text-[11px] font-semibold text-black">
-          ✓ {t('library.watched')}
+    <Link to={`/movies/${movie.id}`} onMouseEnter={prefetch} onFocus={prefetch} className="group block rounded-xl focus-visible:outline-offset-4">
+      <div className="relative overflow-hidden rounded-xl bg-plum shadow-lg shadow-black/30 transition duration-300 ease-out-soft group-hover:-translate-y-1 group-hover:shadow-black/60">
+        <Cover url={movie.coverUrl} title={movie.title} className="aspect-[2/3] w-full transition-transform duration-500 ease-out-soft group-hover:scale-[1.03]" />
+        {movie.watched && (
+          <span className="absolute inset-x-0 bottom-0 h-1 bg-lamp" aria-label={t('library.watched')} title={t('library.watched')} />
+        )}
+        <span className={`absolute left-2 top-2 rounded-md px-1.5 py-0.5 text-[11px] font-bold backdrop-blur ${movie.playable ? 'bg-lamp text-night' : 'bg-black/60 text-paper/90'}`}>
+          {movie.playable ? t('library.fullFilm') : t('library.trailer')}
         </span>
-      )}
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/80 to-transparent p-3 pt-10">
-        <h3 className="line-clamp-2 text-sm font-semibold leading-tight">{movie.title}</h3>
-        <div className="mt-1 flex items-center justify-between text-xs text-white/70">
-          <span>{movie.year ?? '—'}</span>
-          <Rating value={movie.rating} />
-        </div>
+      </div>
+      <div className="mt-2.5 px-0.5">
+        <h3 className="truncate font-sans text-sm font-semibold tracking-normal text-paper">{movie.title}</h3>
+        <p className="mt-0.5 flex items-center gap-3 text-[0.8125rem] text-haze">
+          <span className="tabular-nums">{movie.year ?? t('library.unknownYear')}</span>
+          <Rating value={movie.rating} className="text-haze" />
+          {movie.watched && <span className="text-lamp">{t('library.watched')}</span>}
+        </p>
       </div>
     </Link>
   );

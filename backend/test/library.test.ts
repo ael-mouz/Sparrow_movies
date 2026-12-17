@@ -1,4 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { Tmdb } from '../src/movies/metadata/tmdb.js';
+import { MoviesRepo } from '../src/movies/repo.js';
 import { luceneEscape, toSourceMovie } from '../src/movies/sources/archive.js';
 import { parseList } from '../src/movies/sources/legittorrents.js';
 import { splitTitleYear, type MovieSource, type SourceMovie } from '../src/movies/sources/types.js';
@@ -88,14 +90,41 @@ describe('source parsers', () => {
   });
 });
 
+describe('TMDb catalog', () => {
+  it('turns a TMDb list into trailer-only catalog entries with genre names', async () => {
+    const fetchMock = vi.fn(async (url: string | URL) => {
+      const u = new URL(String(url));
+      if (u.pathname.endsWith('/genre/movie/list')) return Response.json({ genres: [{ id: 28, name: 'Action' }] });
+      return Response.json({
+        results: [
+          { id: 7, title: 'Future Film', release_date: '2026-11-20', overview: 'Soon.', poster_path: '/p.jpg', genre_ids: [28, 99], popularity: 12.5 },
+          { id: 8, title: 'Hidden', adult: true },
+          { title: 'no id' },
+        ],
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const films = await new Tmdb('key').list('now_playing', 1);
+      expect(films).toEqual([
+        expect.objectContaining({ source: 'tmdb', sourceId: '7', tmdbId: 7, year: 2026, releaseDate: '2026-11-20', genres: ['Action'], torrentUrl: null, popularity: 1250, coverUrl: 'https://image.tmdb.org/t/p/w500/p.jpg' }),
+      ]);
+      expect(String(fetchMock.mock.calls.find((c) => String(c[0]).includes('now_playing'))![0])).toContain('page=1');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe.skipIf(!TEST_DB)('library', () => {
   let t: Awaited<ReturnType<typeof testApp>>;
   const archive = new FakeSource('archive', Array.from({ length: 60 }, (_, i) => film('archive', i)));
   const legit = new FakeSource('legittorrents', [film('legittorrents', 900, { title: 'Sintel', year: 2010, genres: ['Animation'] })]);
+  const trailers = new FakeSource('tmdb', [film('tmdb', 950, { title: 'Brand New Release', year: 2026, torrentUrl: null, popularity: 0, tmdbId: 950 })]);
   let b: ReturnType<typeof browser>;
 
   beforeAll(async () => {
-    t = await testApp({}, [archive, legit, new BrokenSource()]);
+    t = await testApp({}, [archive, legit, trailers, new BrokenSource()]);
     await t.library.refreshCatalog();
     b = browser(t.app);
     await b.post('/api/auth/register').send(newUser());
@@ -116,7 +145,7 @@ describe.skipIf(!TEST_DB)('library', () => {
       expect.objectContaining({ id: expect.any(String), year: 2010, rating: null, watched: false, coverUrl: null }),
     );
     const p3 = await b.get('/api/library?page=3');
-    expect(p3.body.items).toHaveLength(61 - 48);
+    expect(p3.body.items).toHaveLength(62 - 48);
     expect(p3.body.hasMore).toBe(false);
   });
 
@@ -136,6 +165,25 @@ describe.skipIf(!TEST_DB)('library', () => {
     expect(years).toEqual([...years].sort());
     expect(years.every((y: number) => y >= 1930 && y <= 1935)).toBe(true);
     expect(res.body.items.every((m: { genres: string[] }) => m.genres.includes('Horror'))).toBe(true);
+  });
+
+  it('tells films that play in full from trailer-only ones, and can show only the former', async () => {
+    const all = await b.get('/api/library?q=Brand New');
+    expect(all.body.items).toEqual([expect.objectContaining({ title: 'Brand New Release', playable: false, hasTrailer: false })]);
+    expect((await b.get('/api/library?q=Brand New&playable=1')).body.items).toEqual([]);
+    expect((await b.get(`/api/stream/${all.body.items[0].id}/info`)).status).toBe(404);
+    expect((await b.get('/api/library?playable=yes')).status).toBe(400);
+  });
+
+  it('builds the browse rows from TMDb lists and the newest full films', async () => {
+    await new MoviesRepo(t.db).setList('now_playing', [{ source: 'tmdb', sourceId: 'tmdb-950' }]);
+    const res = await b.get('/api/library/rows');
+    expect(res.status).toBe(200);
+    const rows = Object.fromEntries(res.body.rows.map((r: { id: string; items: { title: string; playable: boolean }[] }) => [r.id, r.items]));
+    expect(rows.now_playing.map((m: { title: string }) => m.title)).toEqual(['Brand New Release']);
+    expect(rows.free[0]).toEqual(expect.objectContaining({ title: 'Sintel', playable: true }));
+    expect(rows.free.every((m: { playable: boolean }) => m.playable)).toBe(true);
+    expect(rows.free).toHaveLength(20);
   });
 
   it('lists genres', async () => {

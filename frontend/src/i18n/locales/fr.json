@@ -1,6 +1,6 @@
 {
   "nav": {
-    "library": "Bibliothèque",
+    "library": "Explorer",
     "login": "Connexion",
     "logout": "Déconnexion",
     "search": "Rechercher un film",
@@ -8,17 +8,18 @@
     "rooms": "Salles"
   },
   "home": {
-    "title": "Votre cinéma privé",
-    "subtitle": "Des films libres de droits, diffusés pendant leur téléchargement. Créez une salle, distribuez des billets, choisissez vos places.",
-    "cta": "Entrer dans la salle"
+    "title": "Votre cinéma, chaque soir.",
+    "subtitle": "Choisissez un film, prenez place dans une salle chaleureuse et regardez-le seul ou avec les amis que vous invitez.",
+    "cta": "Créer un compte gratuit",
+    "p1": "Asseyez-vous où vous voulez",
+    "p1Text": "Regardez en plein écran, ou depuis un fauteuil d'une salle en 3D où vous pouvez regarder autour de vous.",
+    "p2": "Invitez avec un billet",
+    "p2Text": "Organisez une séance privée, envoyez le lien, et chacun choisit sa place dans la même salle.",
+    "p3": "Parlez pendant le film",
+    "p3Text": "Discutez par écrit, ou activez micro et caméra pendant que le film joue en même temps pour tous."
   },
   "footer": {
-    "rights": "© {{year}} Sparrow. Uniquement des films libres de droits ou légalement distribuables."
-  },
-  "status": {
-    "api": "Serveur",
-    "up": "en ligne",
-    "down": "hors ligne"
+    "rights": "© {{year}} Sparrow"
   },
   "auth": {
     "loginTitle": "Bon retour",
@@ -77,7 +78,7 @@
   "library": {
     "popular": "Populaires",
     "resultsFor": "Résultats pour « {{q}} »",
-    "filters": "Trier et filtrer",
+    "filters": "Filtres",
     "sortBy": "Trier par",
     "order": "Ordre",
     "orderDefault": "Ordre par défaut",
@@ -97,6 +98,20 @@
       "name": "Nom",
       "year": "Année",
       "rating": "Note"
+    },
+    "clear": "Effacer les filtres",
+    "unknownYear": "Année inconnue",
+    "fullFilm": "Film complet",
+    "trailer": "Bande-annonce",
+    "onlyFull": "Films complets",
+    "everything": "Tous les films",
+    "scrollBack": "Défiler en arrière",
+    "scrollOn": "Défiler en avant",
+    "rows": {
+      "now_playing": "En ce moment au cinéma",
+      "free": "À regarder en entier, gratuitement",
+      "upcoming": "Prochainement",
+      "popular": "Populaires cette semaine"
     }
   },
   "movie": {
@@ -116,26 +131,37 @@
     "delete": "Supprimer",
     "save": "Enregistrer",
     "cancel": "Annuler",
-    "hostRoom": "Organiser une séance privée"
+    "hostRoom": "Regarder ensemble",
+    "details": "Plus d'infos",
+    "watchTrailer": "Voir la bande-annonce",
+    "trailer": "Bande-annonce",
+    "trailerOf": "Bande-annonce de {{title}}",
+    "trailerOnly": "Seule la bande-annonce est disponible ici. Le film complet n'est pas librement diffusable."
   },
   "player": {
-    "preparing": "Préparation du projecteur… le téléchargement démarre.",
+    "preparing": "Démarrage du projecteur…",
     "unavailable": "Ce film ne peut pas être diffusé pour le moment. Réessayez plus tard.",
     "seek": "Position",
-    "status": "{{progress}} % téléchargés sur le serveur · {{peers}} pairs",
+    "status": "{{progress}} % sur le serveur, {{peers}} pairs",
     "view": "Vue cinéma",
     "views": {
       "screen": "Écran",
-      "2d": "Cinéma 2D",
-      "3d": "Cinéma 3D"
+      "3d": "Salle"
     },
     "loading3d": "Construction de la salle…",
-    "drag": "Glissez pour regarder autour",
+    "drag": "Glissez pour regarder autour. Double-cliquez pour revenir à l'écran.",
     "play": "Lecture",
     "pause": "Pause",
     "followHost": "L'hôte contrôle la lecture",
     "mute": "Couper le son",
-    "unmute": "Remettre le son"
+    "unmute": "Remettre le son",
+    "buffering": "Chargement du film… {{progress}} % prêt",
+    "dragOrSeat": "Glissez pour regarder autour. Cliquez sur un fauteuil libre pour vous y asseoir.",
+    "close": "Retour à la page du film",
+    "subtitles": "Sous-titres",
+    "off": "Non",
+    "fullscreen": "Plein écran",
+    "exitFullscreen": "Quitter le plein écran"
   },
   "apiClients": {
     "title": "Accès API",
@@ -146,13 +172,13 @@
     "none": "Aucun client API pour l'instant."
   },
   "rooms": {
-    "title": "Vos salles privées",
-    "empty": "Aucune salle pour l'instant. Ouvrez un film pour en créer une, ou demandez une invitation à un ami.",
+    "title": "Salles de visionnage",
+    "empty": "Aucune salle pour l'instant. Ouvrez un film et choisissez Regarder ensemble, ou demandez un lien d'invitation à un ami.",
     "host": "Organisée par {{name}}",
     "youHost": "Vous organisez",
     "startsAt": "Début {{date}}",
-    "open": "Entrer",
-    "createTitle": "Organiser une séance privée",
+    "open": "Entrer dans la salle",
+    "createTitle": "Regarder ensemble",
     "name": "Nom de la salle",
     "namePlaceholder": "Classiques du vendredi",
     "startsAtLabel": "Heure de début (facultatif)",
@@ -163,10 +189,10 @@
     "admit": "Entrée pour une personne",
     "seat": "Siège",
     "noSeat": "Choisissez un siège libre dans la salle",
-    "pickSeat": "Cliquez sur un siège libre pour vous y asseoir.",
+    "pickSeat": "Choisissez une place libre ici, ou cliquez sur un fauteuil dans la vue Salle.",
     "seatTaken": "Quelqu'un vient de prendre ce siège.",
     "invite": "Lien d'invitation",
-    "copy": "Copier le lien",
+    "copy": "Copier le lien d'invitation",
     "copied": "Copié",
     "newInvite": "Nouveau lien",
     "newInviteHelp": "Un nouveau lien désactive l'ancien.",
@@ -198,7 +224,18 @@
     "callEmpty": "Personne n'est encore dans l'appel.",
     "mediaDenied": "Votre micro ou votre caméra n'est pas disponible.",
     "callFull": "L'appel est complet.",
-    "you": "Vous"
+    "you": "Vous",
+    "intro": "Les séances privées que vous organisez ou auxquelles on vous a invité. Tout le monde regarde en même temps.",
+    "findFilm": "Trouver un film",
+    "createHelp": "Vous recevez un lien d'invitation à partager. Les invités choisissent leur place.",
+    "seats": "Places",
+    "screen": "Écran",
+    "sitAt": "S'asseoir en {{seat}}",
+    "legendYou": "Vous",
+    "legendTaken": "Prise",
+    "legendFree": "Libre",
+    "panels": "Panneaux de la salle",
+    "hostBadge": "hôte"
   },
   "join": {
     "title": "Vous êtes invité",
@@ -209,5 +246,9 @@
     "enter": "Entrer dans la salle",
     "full": "Cette salle est complète.",
     "invalid": "Cette invitation n'est plus valide."
+  },
+  "notFound": {
+    "title": "Cette séance n'existe pas.",
+    "back": "Retour à Sparrow"
   }
 }

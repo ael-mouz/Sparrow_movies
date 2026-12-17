@@ -15,7 +15,7 @@ import { sameOrigin } from './http/security.js';
 import type { Mailer } from './mail/mailer.js';
 import { CommentsRepo } from './movies/comments.js';
 import { Library } from './movies/library.js';
-import { Tmdb } from './movies/metadata/tmdb.js';
+import { Tmdb, TmdbSource } from './movies/metadata/tmdb.js';
 import { MoviesRepo } from './movies/repo.js';
 import { movieRoutes } from './movies/routes.js';
 import { ArchiveSource } from './movies/sources/archive.js';
@@ -54,10 +54,11 @@ export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, 
   const sessions = new Sessions(env, users);
   const movies = new MoviesRepo(db);
   const comments = new CommentsRepo(db);
+  const tmdb = env.TMDB_API_KEY ? new Tmdb(env.TMDB_API_KEY) : null;
   const library = new Library(
     movies,
-    sources ?? [new ArchiveSource(), new LegitTorrentsSource()],
-    env.TMDB_API_KEY ? new Tmdb(env.TMDB_API_KEY) : null,
+    sources ?? [new ArchiveSource(), new LegitTorrentsSource(), ...(tmdb ? [new TmdbSource(tmdb)] : [])],
+    tmdb,
   );
   const downloads = new DownloadManager(db, {
     storageDir: env.STORAGE_DIR,

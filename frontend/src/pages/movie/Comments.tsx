@@ -48,9 +48,9 @@ export function Comments({ movieId }: { movieId: string }) {
   const error = post.error ?? edit.error ?? remove.error;
 
   return (
-    <section aria-labelledby="comments-title" className="glass p-5 sm:p-6">
-      <h2 id="comments-title" className="mb-4 text-lg font-semibold">
-        {t('movie.comments')} {list.data && <span className="text-white/50">({list.data.comments.length})</span>}
+    <section aria-labelledby="comments-title" className="">
+      <h2 id="comments-title" className="mb-5 font-display text-2xl font-bold">
+        {t('movie.comments')} {list.data && <span className="text-haze">({list.data.comments.length})</span>}
       </h2>
       <form onSubmit={submit} className="mb-6 flex flex-col gap-2">
         <label htmlFor="new-comment" className="sr-only">{t('movie.writeComment')}</label>
@@ -61,17 +61,17 @@ export function Comments({ movieId }: { movieId: string }) {
           maxLength={1000}
           rows={3}
           placeholder={t('movie.writeComment')}
-          className="w-full resize-y rounded-xl border border-white/20 bg-black/30 px-4 py-3 placeholder:text-white/40 focus:border-screen focus:outline-none"
+          className="field h-auto resize-y py-3"
         />
-        <div className="flex items-center justify-between text-xs text-white/50">
+        <div className="flex items-center justify-between text-xs text-haze">
           <span>{text.length}/1000</span>
-          <button type="submit" disabled={!text.trim() || post.isPending} className="rounded-full bg-curtain px-5 py-2 text-sm font-medium text-white hover:bg-curtain-light disabled:opacity-50">
+          <button type="submit" disabled={!text.trim() || post.isPending} className="btn btn-sm btn-lamp">
             {t('movie.post')}
           </button>
         </div>
       </form>
       {error && <Alert>{error.message}</Alert>}
-      <ul className="flex flex-col gap-4">
+      <ul className="flex flex-col gap-6">
         {list.data?.comments.map((c) => (
           <li key={c.id} className="flex gap-3">
             <Link to={`/users/${c.author.id}`} className="shrink-0" aria-label={c.author.username}>
@@ -80,7 +80,7 @@ export function Comments({ movieId }: { movieId: string }) {
             <div className="min-w-0 flex-1">
               <p className="text-sm">
                 <Link to={`/users/${c.author.id}`} className="font-semibold hover:underline">{c.author.username}</Link>{' '}
-                <time dateTime={c.createdAt} className="text-xs text-white/50">
+                <time dateTime={c.createdAt} className="ml-1 text-xs text-haze">
                   {new Date(c.createdAt).toLocaleString(i18n.resolvedLanguage)}
                 </time>
               </p>
@@ -94,19 +94,19 @@ export function Comments({ movieId }: { movieId: string }) {
                 >
                   <label htmlFor={`edit-${c.id}`} className="sr-only">{t('movie.edit')}</label>
                   <textarea id={`edit-${c.id}`} value={editing.body} maxLength={1000} onChange={(e) => setEditing({ id: c.id, body: e.target.value })}
-                    className="rounded-xl border border-white/20 bg-black/30 px-3 py-2" />
+                    className="field h-auto py-2" />
                   <div className="flex gap-2 text-sm">
                     <button type="submit" className="underline">{t('movie.save')}</button>
-                    <button type="button" className="text-white/60 underline" onClick={() => setEditing(null)}>{t('movie.cancel')}</button>
+                    <button type="button" className="text-haze underline" onClick={() => setEditing(null)}>{t('movie.cancel')}</button>
                   </div>
                 </form>
               ) : (
-                <p className="mt-1 whitespace-pre-wrap break-words text-white/85">{c.body}</p>
+                <p className="mt-1 whitespace-pre-wrap break-words leading-relaxed text-paper/85">{c.body}</p>
               )}
               {me?.id === c.author.id && editing?.id !== c.id && (
-                <div className="mt-1 flex gap-3 text-xs text-white/50">
-                  <button type="button" className="hover:text-white" onClick={() => setEditing({ id: c.id, body: c.body })}>{t('movie.edit')}</button>
-                  <button type="button" className="hover:text-white" onClick={() => remove.mutate(c.id)}>{t('movie.delete')}</button>
+                <div className="mt-1.5 flex gap-4 text-xs font-semibold text-haze">
+                  <button type="button" className="hover:text-paper" onClick={() => setEditing({ id: c.id, body: c.body })}>{t('movie.edit')}</button>
+                  <button type="button" className="hover:text-paper" onClick={() => remove.mutate(c.id)}>{t('movie.delete')}</button>
                 </div>
               )}
             </div>

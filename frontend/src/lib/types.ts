@@ -4,8 +4,12 @@ export interface MovieCard {
   year: number | null;
   rating: number | null;
   coverUrl: string | null;
+  backdropUrl: string | null;
   genres: string[];
   watched: boolean;
+  /** plays in full; otherwise only its trailer */
+  playable: boolean;
+  hasTrailer: boolean;
 }
 
 export interface MovieDetails extends MovieCard {
@@ -13,6 +17,8 @@ export interface MovieDetails extends MovieCard {
   runtimeMin: number | null;
   language: string | null;
   imdbId: string | null;
+  trailerKey: string | null;
+  releaseDate: string | null;
   source: string;
   cast: {
     directors: string[];

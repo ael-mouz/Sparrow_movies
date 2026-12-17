@@ -63,8 +63,16 @@ export class ArchiveSource implements MovieSource {
     return body.response.docs.map(toSourceMovie).filter((m): m is SourceMovie => m !== null);
   }
 
-  popular(page: number) {
-    return this.query('collection:(feature_films) AND mediatype:(movies)', page, 'downloads desc');
+  /** The most watched feature films, plus the most watched recent ones (mostly Creative Commons). */
+  async popular(page: number) {
+    const [all, recent, open] = await Promise.all([
+      this.query('collection:(feature_films) AND mediatype:(movies)', page, 'downloads desc'),
+      this.query('collection:(feature_films) AND mediatype:(movies) AND year:[2005 TO 2100]', page, 'downloads desc'),
+      // the Blender studio's open films, and other CC-licensed shorts and features
+      this.query('mediatype:(movies) AND licenseurl:(*creativecommons.org*) AND (collection:(blender) OR subject:(blender open movie)) AND year:[2006 TO 2100]', page, 'downloads desc').catch(() => []),
+    ]);
+    const seen = new Set<string>();
+    return [...recent, ...open, ...all].filter((m) => !seen.has(m.sourceId) && seen.add(m.sourceId));
   }
 
   search(term: string, page: number) {

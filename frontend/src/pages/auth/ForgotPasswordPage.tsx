@@ -27,7 +27,7 @@ export function ForgotPasswordPage() {
       ) : (
         <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
           {forgot.error && <Alert>{forgot.error.message}</Alert>}
-          <p className="text-sm text-white/70">{t('auth.forgotHelp')}</p>
+          <p className="text-sm text-haze">{t('auth.forgotHelp')}</p>
           <Field label={t('auth.email')} name="email" type="email" autoComplete="email" maxLength={254} error={error && t(error)} />
           <SubmitButton busy={forgot.isPending}>{t('auth.sendLink')}</SubmitButton>
         </form>

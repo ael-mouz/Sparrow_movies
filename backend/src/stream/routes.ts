@@ -82,6 +82,7 @@ export function streamRoutes({ movies, users, downloads, fetchSubtitles, media }
   async function openFor(req: Request): Promise<{ dl: ActiveDownload; movieId: string; imdb: string | null; language: string | null }> {
     const movie = await movies.byId(String(req.params.id));
     if (!movie) throw new HttpError(404, 'Movie not found');
+    if (!movie.torrent_url) throw new HttpError(404, 'Only the trailer of this film is available');
     try {
       return { dl: await downloads.open(movie), movieId: movie.id, imdb: movie.imdb_id, language: movie.language };
     } catch (err) {

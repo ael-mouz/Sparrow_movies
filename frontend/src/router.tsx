@@ -8,7 +8,7 @@ export const router = createBrowserRouter([
   {
     element: <Layout />,
     // shown only while the first page's code loads
-    hydrateFallbackElement: <div className="min-h-dvh bg-hall" />,
+    hydrateFallbackElement: <div className="min-h-dvh bg-night" />,
     children: [
       { index: true, element: <HomePage /> },
       { path: 'reset-password', lazy: () => import('./pages/auth/ResetPasswordPage').then((m) => ({ Component: m.ResetPasswordPage })) },
