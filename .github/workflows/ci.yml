@@ -21,7 +21,16 @@ jobs:
       TEST_DATABASE_URL: postgres://hypertube:ci-only-password@localhost:5432/hypertube_test
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      # ffmpeg for the stream tests. The runner's extra Microsoft apt source sometimes answers 403,
+      # so we drop it and retry Ubuntu's own mirrors.
+      - name: Install ffmpeg
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          for i in 1 2 3; do
+            sudo apt-get -o Acquire::Retries=3 update && sudo apt-get install -y --no-install-recommends ffmpeg && exit 0
+            sleep 15
+          done
+          exit 1
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
