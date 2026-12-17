@@ -1,0 +1,76 @@
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { Router } from 'express';
+import sharp from 'sharp';
+
+const ALLOWED_HOSTS = ['archive.org', 'image.tmdb.org'];
+const MAX_BYTES = 8 * 1024 * 1024;
+const PLACEHOLDER = Buffer.from(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 3"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a1538"/><stop offset="1" stop-color="#0b0a10"/></linearGradient></defs><rect width="2" height="3" fill="url(#g)"/></svg>`,
+);
+
+const allowed = (u: URL) => u.protocol === 'https:' && ALLOWED_HOSTS.some((h) => u.hostname === h || u.hostname.endsWith(`.${h}`));
+
+/** Our URL for an external cover/photo, or null. */
+export function imageUrl(external: string | null): string | null {
+  if (!external) return null;
+  try {
+    return allowed(new URL(external)) ? `/api/img?u=${encodeURIComponent(external)}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Covers and cast photos go through our server: cached on disk, re-encoded to WebP, and when
+ * the remote image is missing we answer with a placeholder instead of an error, so the browser
+ * console stays clean.
+ */
+export function imageRoutes(storageDir: string, fetcher: typeof fetch = fetch) {
+  const r = Router();
+  const dir = path.join(storageDir, 'images');
+
+  r.get('/img', async (req, res) => {
+    const raw = typeof req.query.u === 'string' ? req.query.u : '';
+    let url: URL;
+    try {
+      url = new URL(raw);
+    } catch {
+      return void res.type('image/svg+xml').send(PLACEHOLDER);
+    }
+    if (!allowed(url)) return void res.type('image/svg+xml').send(PLACEHOLDER);
+    const file = path.join(dir, `${createHash('sha1').update(url.href).digest('hex')}.webp`);
+    res.set('Cache-Control', 'public, max-age=604800');
+    try {
+      return void res.type('image/webp').send(await readFile(file));
+    } catch {
+      // not cached yet
+    }
+    try {
+      let current = url;
+      let response: Response | undefined;
+      for (let hop = 0; hop < 4; hop++) {
+        response = await fetcher(current, { redirect: 'manual', signal: AbortSignal.timeout(8000) });
+        const loc = response.headers.get('location');
+        if (response.status >= 300 && response.status < 400 && loc) {
+          current = new URL(loc, current);
+          if (!allowed(current)) throw new Error('redirect to a host that is not allowed');
+          continue;
+        }
+        break;
+      }
+      if (!response?.ok) throw new Error('missing');
+      const body = Buffer.from(await response.arrayBuffer());
+      if (body.length > MAX_BYTES) throw new Error('too large');
+      const webp = await sharp(body, { limitInputPixels: 40_000_000 }).resize({ width: 500, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+      await mkdir(dir, { recursive: true });
+      await writeFile(file, webp);
+      res.type('image/webp').send(webp);
+    } catch {
+      res.set('Cache-Control', 'public, max-age=3600').type('image/svg+xml').send(PLACEHOLDER);
+    }
+  });
+
+  return r;
+}

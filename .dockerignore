@@ -1,0 +1,9 @@
+node_modules
+**/node_modules
+**/dist
+backend/storage
+.env
+.env.*
+!.env.example
+.git
+legacy

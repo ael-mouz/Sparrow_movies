@@ -1,0 +1,39 @@
+@import 'tailwindcss';
+
+/* Tokens taken from the Figma draft "Movies" (cinema hall, crimson + teal glass) */
+@theme {
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --color-hall: #0b0a10;
+  --color-curtain: #8a1538;
+  --color-curtain-light: #c2185b;
+  --color-screen: #2fb8b0;
+  --color-gold: #f5c518;
+  --color-glass: rgb(255 255 255 / 0.06);
+  --color-glass-border: rgb(255 255 255 / 0.55);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  @apply bg-hall font-sans text-white antialiased;
+}
+
+.glass {
+  @apply rounded-2xl border border-glass-border/40 bg-glass backdrop-blur-md;
+}
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes loading {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

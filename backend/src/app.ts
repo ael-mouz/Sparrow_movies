@@ -1,0 +1,113 @@
+import cookieParser from 'cookie-parser';
+import express from 'express';
+import helmet from 'helmet';
+import type pg from 'pg';
+import { apiClientRoutes } from './api/clientRoutes.js';
+import { ApiClientsRepo } from './api/clients.js';
+import { publicApi } from './api/routes.js';
+import { oauthRoutes } from './auth/oauth.js';
+import { authRoutes } from './auth/routes.js';
+import { Sessions } from './auth/session.js';
+import type { Env } from './config/env.js';
+import { errorHandler, notFound } from './http/errors.js';
+import { imageRoutes } from './images/proxy.js';
+import { sameOrigin } from './http/security.js';
+import type { Mailer } from './mail/mailer.js';
+import { CommentsRepo } from './movies/comments.js';
+import { Library } from './movies/library.js';
+import { Tmdb } from './movies/metadata/tmdb.js';
+import { MoviesRepo } from './movies/repo.js';
+import { movieRoutes } from './movies/routes.js';
+import { ArchiveSource } from './movies/sources/archive.js';
+import { LegitTorrentsSource } from './movies/sources/legittorrents.js';
+import type { MovieSource } from './movies/sources/types.js';
+import { DownloadManager } from './stream/manager.js';
+import { openSubtitles } from './stream/opensubtitles.js';
+import { streamRoutes } from './stream/routes.js';
+import { RoomHub } from './rooms/realtime.js';
+import { RoomsRepo } from './rooms/repo.js';
+import { roomRoutes } from './rooms/routes.js';
+import { UsersRepo } from './users/repo.js';
+import { multerErrors, userRoutes } from './users/routes.js';
+
+export interface AppDeps {
+  env: Env;
+  db: pg.Pool;
+  mailer: Mailer;
+  /** defaults to archive.org + LegitTorrents; tests pass fakes */
+  sources?: MovieSource[];
+  /** hosts .torrent files may come from; defaults to the real sources */
+  torrentHosts?: string[];
+  noTrackers?: boolean;
+  fetchImage?: (url: string) => Promise<Buffer>;
+}
+
+export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, fetchImage }: AppDeps) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  app.use(helmet());
+  app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser());
+
+  const users = new UsersRepo(db);
+  const sessions = new Sessions(env, users);
+  const movies = new MoviesRepo(db);
+  const comments = new CommentsRepo(db);
+  const library = new Library(
+    movies,
+    sources ?? [new ArchiveSource(), new LegitTorrentsSource()],
+    env.TMDB_API_KEY ? new Tmdb(env.TMDB_API_KEY) : null,
+  );
+  const downloads = new DownloadManager(db, {
+    storageDir: env.STORAGE_DIR,
+    allowedTorrentHosts: torrentHosts ?? [
+      'archive.org',
+      'legittorrents.info',
+      ...(env.NODE_ENV !== 'production' && env.DEV_TORRENT_HOSTS ? env.DEV_TORRENT_HOSTS.split(',').map((h) => h.trim()) : []),
+    ],
+    noTrackers,
+    maxStorageBytes: env.STORAGE_MAX_GB * 1024 ** 3,
+  });
+  const stream = streamRoutes({
+    movies,
+    users,
+    downloads,
+    fetchSubtitles: env.OPENSUBTITLES_API_KEY ? openSubtitles(env.OPENSUBTITLES_API_KEY, downloads) : undefined,
+    media: {
+      sign: (u, m) => sessions.mediaToken(u, m),
+      verify: (t, m) => sessions.verifyMediaToken(t, m),
+      origin: new URL(env.PUBLIC_URL).origin,
+    },
+  });
+  app.use(stream.internal);
+  const clients = new ApiClientsRepo(db);
+  const rooms = new RoomsRepo(db);
+  const hub = new RoomHub(rooms, sessions, async (id) => (await users.byId(id))?.username, [new URL(env.PUBLIC_URL).origin]);
+
+  app.get('/api/health', async (_req, res) => {
+    let database = 'up';
+    try {
+      await db.query('SELECT 1');
+    } catch {
+      database = 'down';
+    }
+    res.json({ status: 'ok', database });
+  });
+
+  // public REST API: Bearer tokens only, no cookies
+  app.use('/api/v1', publicApi({ env, users, movies, comments, clients, downloads, fetchImage }));
+
+  app.use('/api', imageRoutes(env.STORAGE_DIR));
+  app.use('/api', sameOrigin(env.PUBLIC_URL), sessions.load);
+  app.use('/api/auth', authRoutes({ env, db, users, sessions, mailer }), oauthRoutes({ env, users, sessions }));
+  app.use('/api', userRoutes({ users, sessions, storageDir: env.STORAGE_DIR }), multerErrors);
+  app.use('/api', movieRoutes({ movies, comments, library, subtitlesFor: (id) => downloads.subtitleLanguages(id) }));
+  app.use('/api', stream.api);
+  app.use('/api', apiClientRoutes(clients));
+  app.use('/api', roomRoutes({ rooms, movies, sessions, hub }));
+
+  app.use(notFound);
+  app.use(errorHandler);
+  return { app, library, downloads, hub, setPort: stream.setPort };
+}

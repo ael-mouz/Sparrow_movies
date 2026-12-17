@@ -1,0 +1,46 @@
+import path from 'node:path';
+import { z } from 'zod';
+
+const optional = z
+  .string()
+  .optional()
+  .transform((v) => (v ? v : undefined));
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(3000),
+  /** Where the browser app lives (used for redirects and links in mails). */
+  PUBLIC_URL: z.url().default('http://localhost:5173'),
+  DATABASE_URL: z.string().default('postgres://hypertube:hypertube@localhost:5432/hypertube'),
+  SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters'),
+  STORAGE_DIR: z.string().default(path.resolve('storage')),
+  /** disk budget for downloaded films, in GB */
+  STORAGE_MAX_GB: z.coerce.number().positive().max(10_000).default(3),
+
+  FORTYTWO_CLIENT_ID: optional,
+  FORTYTWO_CLIENT_SECRET: optional,
+  GITHUB_CLIENT_ID: optional,
+  GITHUB_CLIENT_SECRET: optional,
+
+  /** dev only: extra hosts .torrent files may come from (comma separated); ignored in production */
+  DEV_TORRENT_HOSTS: optional,
+  TMDB_API_KEY: optional,
+  OPENSUBTITLES_API_KEY: optional,
+
+  SMTP_HOST: z.string().default('localhost'),
+  SMTP_PORT: z.coerce.number().int().positive().default(1025),
+  SMTP_USER: optional,
+  SMTP_PASS: optional,
+  MAIL_FROM: z.string().default('Sparrow <no-reply@sparrow.local>'),
+});
+
+export type Env = z.infer<typeof schema>;
+
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const parsed = schema.safeParse(source);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('\n');
+    throw new Error(`Invalid environment:\n${issues}`);
+  }
+  return parsed.data;
+}
