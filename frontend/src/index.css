@@ -217,3 +217,17 @@ h1, h2, h3 {
     &::-webkit-scrollbar-thumb { background: var(--color-plum); border-radius: 999px; }
   }
 }
+
+@keyframes preview-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* chart numbers: hollow figures lit at the edge, behind the poster they rank */
+.rank-figure {
+  color: var(--color-night);
+  -webkit-text-stroke: 2px rgb(239 228 210 / 0.35);
+  paint-order: stroke fill;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+}

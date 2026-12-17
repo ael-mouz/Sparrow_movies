@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Info, Pause, Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CleanTrailer } from '../../components/PreviewCard';
 import { Link } from 'react-router';
 import { Rating } from '../../components/Poster';
 import { WatchlistButton } from '../../components/WatchlistButton';
@@ -44,14 +45,7 @@ export function Spotlight({ fallback }: { fallback?: MovieCard }) {
     <section aria-labelledby="spotlight-title" className="relative -mt-[4.5rem] flex h-[100svh] min-h-[34rem] items-end overflow-hidden">
       {image && <img src={image} alt="" className="absolute inset-0 size-full animate-[lamp-on_1.4s_var(--ease-out-soft)_both] object-cover object-[50%_30%]" />}
       {rolling && !paused && movie.trailerKey && (
-        <iframe
-          title=""
-          aria-hidden="true"
-          tabIndex={-1}
-          src={`https://www.youtube-nocookie.com/embed/${movie.trailerKey}?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1&rel=0&loop=1&playlist=${movie.trailerKey}&start=4`}
-          allow="autoplay; encrypted-media"
-          className="pointer-events-none absolute left-1/2 top-1/2 aspect-video min-h-full min-w-full -translate-x-1/2 -translate-y-1/2 scale-[1.2] animate-[page-in_1.2s_ease-out] border-0"
-        />
+        <CleanTrailer trailerKey={movie.trailerKey} still={image} muted cover start={4} className="absolute inset-0 animate-[page-in_.6s_ease-out]" />
       )}
       <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,var(--color-night)_2%,rgb(21_16_12/0.6)_38%,rgb(21_16_12/0.1)_70%,rgb(21_16_12/0.55))]" />
       <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_right,rgb(21_16_12/0.9),rgb(21_16_12/0.3)_55%,transparent)]" />

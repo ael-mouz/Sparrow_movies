@@ -186,7 +186,13 @@
       "epic": "Big adventure"
     },
     "continue": "Continue watching",
-    "closeMatches": "No exact match, so here are close spellings."
+    "closeMatches": "No exact match, so here are close spellings.",
+    "watchNow": "Watch now",
+    "moreInfo": "More info",
+    "mute": "Mute trailer",
+    "unmute": "Unmute trailer",
+    "top10": "Top 10 this week",
+    "rank": "Number {{n}}"
   },
   "movie": {
     "notFound": "This film doesn't exist.",

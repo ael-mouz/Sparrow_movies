@@ -79,6 +79,8 @@ export function LibraryPage() {
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const rows = narrowed ? [] : (shelves.data?.rows ?? []);
   const fallback = rows.flatMap((r) => r.items).find((m) => m.backdropUrl);
+  // the week's chart: the most popular films, numbered
+  const top10 = (rows.find((r) => r.id === 'popular')?.items ?? []).slice(0, 10);
   const grid = items;
   const mood = MOODS.find((m) => m.genre === filters.genre && (filters.minRating ?? '') === m.minRating);
   const pickMood = (m: (typeof MOODS)[number]) => {
@@ -115,6 +117,7 @@ export function LibraryPage() {
             </div>
           </section>
           {(cont.data?.items.length ?? 0) > 0 && <Row id="continue" title={t('library.continue')} items={cont.data!.items} wide />}
+          {top10.length >= 5 && <Row id="top10" title={t('library.top10')} items={top10} ranked />}
           {rows.map((r) => (
             <Row key={r.id} id={r.id} title={t(`library.rows.${r.id}`)} items={r.items} />
           ))}

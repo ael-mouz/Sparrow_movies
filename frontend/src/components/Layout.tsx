@@ -9,6 +9,8 @@ export function Layout() {
   const me = useMe().data;
   // the landing page draws its own closing footer
   const landing = pathname === '/' && !me;
+  // a room is a full-screen theatre: nothing below the screen
+  const theatre = /^\/rooms\/[^/]+$/.test(pathname);
   return (
     <div className="relative flex min-h-dvh flex-col">
       <a href="#content" className="sr-only z-[70] rounded-lg bg-lamp px-4 py-2 text-night focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
@@ -24,7 +26,7 @@ export function Layout() {
         <Outlet />
       </main>
       <ScrollRestoration />
-      {!landing && <Footer />}
+      {!landing && !theatre && <Footer />}
     </div>
   );
 }

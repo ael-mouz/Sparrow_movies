@@ -12,7 +12,7 @@ function Tile({ stream, name, muted }: { stream: MediaStream | null; name: strin
   }, [stream]);
   const hasVideo = Boolean(stream?.getVideoTracks().length);
   return (
-    <figure className="relative aspect-video w-40 shrink-0 overflow-hidden rounded-xl bg-plum">
+    <figure className="relative aspect-video w-[calc(50%-0.25rem)] overflow-hidden rounded-xl bg-plum">
       <video ref={ref} autoPlay playsInline muted={muted} className={hasVideo ? 'size-full object-cover' : 'size-0'} />
       {!hasVideo && (
         <span className="absolute inset-0 grid place-items-center">
@@ -24,10 +24,12 @@ function Tile({ stream, name, muted }: { stream: MediaStream | null; name: strin
   );
 }
 
-/** Voice and video with the others in the room, as a strip under the screen. */
-export function CallPanel({ socket, roomId, myName }: { socket: Socket | null; roomId: string; myName: string }) {
+/** Voice and video with the others in the room. Stays mounted while hidden so a call keeps going. */
+export function CallPanel({ socket, roomId, myName, onActive }: { socket: Socket | null; roomId: string; myName: string; onActive?: (inCall: boolean) => void }) {
   const { t } = useTranslation();
   const call = useCall(socket, roomId);
+  const inCall = Boolean(call.local);
+  useEffect(() => onActive?.(inCall), [inCall, onActive]);
   const round = 'grid size-10 place-items-center rounded-full transition-colors';
   return (
     <section className="flex flex-col gap-3" aria-label={t('rooms.call')}>
@@ -60,7 +62,7 @@ export function CallPanel({ socket, roomId, myName }: { socket: Socket | null; r
       </div>
       {call.error && <p className="text-sm text-[#ff9db6]">{t(`rooms.${call.error}`)}</p>}
       {call.local && (
-        <div className="no-scrollbar flex gap-2 overflow-x-auto">
+        <div className="flex flex-wrap gap-2">
           <Tile stream={call.local} name={`${myName} (${t('rooms.you')})`} muted />
           {call.peers.map((p) => (
             <Tile key={p.socketId} stream={p.stream} name={p.username || '…'} />

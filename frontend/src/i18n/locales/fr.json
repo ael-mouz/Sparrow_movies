@@ -186,7 +186,13 @@
       "epic": "Grande aventure"
     },
     "continue": "Reprendre",
-    "closeMatches": "Pas de résultat exact, voici des orthographes proches."
+    "closeMatches": "Pas de résultat exact, voici des orthographes proches.",
+    "watchNow": "Regarder",
+    "moreInfo": "Plus d'infos",
+    "mute": "Couper le son",
+    "unmute": "Activer le son",
+    "top10": "Top 10 de la semaine",
+    "rank": "Numéro {{n}}"
   },
   "movie": {
     "notFound": "Ce film n'existe pas.",

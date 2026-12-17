@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { MovieCard } from '../lib/types';
 import { usePrefetchMovie } from '../lib/usePrefetchMovie';
+import { PreviewCard } from './PreviewCard';
 
 export function Rating({ value, className = '' }: { value: number | null; className?: string }) {
   const { t } = useTranslation();
@@ -39,61 +40,72 @@ export function Cover({ url, title, className = '' }: { url: string | null; titl
   );
 }
 
-/** Muted trailer that starts after the pointer rests on a poster; never on touch screens. */
-export function useHoverPreview(trailerKey: string | null) {
-  const [show, setShow] = useState(false);
-  const timer = useRef<number>(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const canHover = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover) and (prefers-reduced-motion: no-preference)').matches;
-  if (!trailerKey || !canHover) return { show: false, bind: {} };
+/**
+ * After the pointer rests on a poster, a wider preview card opens over it; it stays while the
+ * pointer moves onto the card and closes on scroll. Never on touch screens or under reduced motion.
+ */
+function useHoverCard() {
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const openTimer = useRef<number>(0);
+  const closeTimer = useRef<number>(0);
+  const el = useRef<HTMLElement | null>(null);
+  useEffect(() => () => {
+    window.clearTimeout(openTimer.current);
+    window.clearTimeout(closeTimer.current);
+  }, []);
+  useEffect(() => {
+    if (!anchor) return;
+    const close = () => setAnchor(null);
+    window.addEventListener('scroll', close, { passive: true, capture: true });
+    window.addEventListener('resize', close);
+    return () => {
+      window.removeEventListener('scroll', close, { capture: true });
+      window.removeEventListener('resize', close);
+    };
+  }, [anchor]);
+  const canHover = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches;
+  const keep = () => window.clearTimeout(closeTimer.current);
+  const leave = () => {
+    window.clearTimeout(openTimer.current);
+    closeTimer.current = window.setTimeout(() => setAnchor(null), 160);
+  };
   return {
-    show,
-    bind: {
-      onMouseEnter: () => {
-        timer.current = window.setTimeout(() => setShow(true), 650);
-      },
-      onMouseLeave: () => {
-        window.clearTimeout(timer.current);
-        setShow(false);
-      },
+    anchor,
+    keep,
+    leave,
+    enter: (target: HTMLElement) => {
+      if (!canHover) return;
+      keep();
+      el.current = target;
+      openTimer.current = window.setTimeout(() => {
+        const frame = el.current?.querySelector('[data-frame]');
+        if (frame) setAnchor(frame.getBoundingClientRect());
+      }, 700);
     },
   };
-}
-
-export function PreviewFrame({ trailerKey }: { trailerKey: string }) {
-  return (
-    <iframe
-      title=""
-      aria-hidden="true"
-      tabIndex={-1}
-      src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1&rel=0&loop=1&playlist=${trailerKey}&start=8`}
-      allow="autoplay; encrypted-media"
-      className="pointer-events-none absolute inset-0 size-full scale-[1.35] animate-[page-in_.6s_ease-out] border-0"
-    />
-  );
 }
 
 export function Poster({ movie, wide = false }: { movie: MovieCard; wide?: boolean }) {
   const { t } = useTranslation();
   const prefetch = usePrefetchMovie(movie.id);
-  const preview = useHoverPreview(movie.trailerKey);
+  const card = useHoverCard();
   const progress = movie.progress && movie.progress.duration > 0 ? movie.progress.position / movie.progress.duration : null;
   return (
+    <>
+    {card.anchor && <PreviewCard movie={movie} anchor={card.anchor} onEnter={card.keep} onLeave={card.leave} />}
     <Link
       to={`/movies/${movie.id}`}
       viewTransition
       onMouseEnter={(e) => {
         prefetch();
-        preview.bind.onMouseEnter?.();
-        void e;
+        card.enter(e.currentTarget);
       }}
-      onMouseLeave={preview.bind.onMouseLeave}
+      onMouseLeave={card.leave}
       onFocus={prefetch}
       className="lift group block rounded-xl focus-visible:outline-offset-4"
     >
-      <div className={`zoom-frame relative rounded-xl bg-plum shadow-lg shadow-black/30 ${wide ? 'aspect-video' : 'aspect-[2/3]'}`}>
+      <div data-frame className={`zoom-frame relative rounded-xl bg-plum shadow-lg shadow-black/30 ${wide ? 'aspect-video' : 'aspect-[2/3]'}`}>
         <Cover url={wide ? (movie.backdropUrl ?? movie.coverUrl) : movie.coverUrl} title={movie.title} className="size-full" />
-        {preview.show && movie.trailerKey && <PreviewFrame trailerKey={movie.trailerKey} />}
         {progress !== null && (
           <span className="absolute inset-x-0 bottom-0 h-1 bg-black/50" role="progressbar" aria-label={t('library.progress')} aria-valuenow={Math.round(progress * 100)}>
             <span className="block h-full bg-lamp" style={{ width: `${Math.round(progress * 100)}%` }} />
@@ -116,5 +128,6 @@ export function Poster({ movie, wide = false }: { movie: MovieCard; wide?: boole
         </p>
       </div>
     </Link>
+    </>
   );
 }
