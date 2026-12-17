@@ -14,6 +14,7 @@ export const router = createBrowserRouter([
     hydrateFallbackElement: <div className="min-h-dvh bg-night" />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: 'developers', lazy: () => import('./pages/developers/DevelopersPage').then((m) => ({ Component: m.DevelopersPage })) },
       { path: 'reset-password', lazy: () => import('./pages/auth/ResetPasswordPage').then((m) => ({ Component: m.ResetPasswordPage })) },
       {
         element: <GuestOnly />,

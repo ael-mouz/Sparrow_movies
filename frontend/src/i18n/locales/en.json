@@ -489,5 +489,41 @@
     "offlineTitle": "You're offline.",
     "offlineBody": "Check your connection, then try again.",
     "retry": "Try again"
+  },
+  "dev": {
+    "title": "Gloam API",
+    "lead": "Read the catalogue, post comments and manage your profile from your own app. Every call is a plain HTTPS request with a token.",
+    "baseUrl": "Base URL",
+    "format": "Format",
+    "limit": "Limit",
+    "limitValue": "120 requests a minute",
+    "contents": "On this page",
+    "copy": "Copy",
+    "copied": "Copied",
+    "body": "Request body",
+    "response": "Response",
+    "footer": "API for developers",
+    "nav": {
+      "start": "Get started",
+      "keys": "Your credentials",
+      "errors": "Errors"
+    },
+    "step1": "Create a client ID and secret below. The secret is shown once, so keep it somewhere safe.",
+    "step2": "Trade them for an access token. A token lasts one hour; ask for a new one when it expires.",
+    "step3": "Send the token in the Authorization header of every call.",
+    "tokenLabel": "Get a token",
+    "callLabel": "Call the API",
+    "stateless": "The API never uses your browser session: each request stands on its own with its token. A client acts as the person who created it and sees only public data and that person's own account.",
+    "loginFirst": "Log in to create credentials for your app.",
+    "login": "Log in",
+    "errorsLead": "Errors come back with the right status code and a short message.",
+    "status": "Status",
+    "meaning": "What it means",
+    "auth": {
+      "none": "No token",
+      "client": "Client ID and secret",
+      "bearer": "Token",
+      "owner": "Token, yours only"
+    }
   }
 }

@@ -489,5 +489,41 @@
     "offlineTitle": "Vous êtes hors ligne.",
     "offlineBody": "Vérifiez votre connexion, puis réessayez.",
     "retry": "Réessayer"
+  },
+  "dev": {
+    "title": "API Gloam",
+    "lead": "Lisez le catalogue, publiez des commentaires et gérez votre profil depuis votre propre application. Chaque appel est une simple requête HTTPS avec un jeton.",
+    "baseUrl": "URL de base",
+    "format": "Format",
+    "limit": "Limite",
+    "limitValue": "120 requêtes par minute",
+    "contents": "Sur cette page",
+    "copy": "Copier",
+    "copied": "Copié",
+    "body": "Corps de la requête",
+    "response": "Réponse",
+    "footer": "API pour les développeurs",
+    "nav": {
+      "start": "Démarrer",
+      "keys": "Vos identifiants",
+      "errors": "Erreurs"
+    },
+    "step1": "Créez un identifiant client et un secret ci-dessous. Le secret n'est affiché qu'une fois : gardez-le en lieu sûr.",
+    "step2": "Échangez-les contre un jeton d'accès. Un jeton dure une heure ; demandez-en un nouveau quand il expire.",
+    "step3": "Envoyez le jeton dans l'en-tête Authorization de chaque appel.",
+    "tokenLabel": "Obtenir un jeton",
+    "callLabel": "Appeler l'API",
+    "stateless": "L'API n'utilise jamais la session de votre navigateur : chaque requête se suffit avec son jeton. Un client agit au nom de la personne qui l'a créé et ne voit que les données publiques et le compte de cette personne.",
+    "loginFirst": "Connectez-vous pour créer des identifiants pour votre application.",
+    "login": "Se connecter",
+    "errorsLead": "Les erreurs reviennent avec le bon code d'état et un court message.",
+    "status": "Code",
+    "meaning": "Signification",
+    "auth": {
+      "none": "Sans jeton",
+      "client": "Identifiant et secret",
+      "bearer": "Jeton",
+      "owner": "Jeton, le vôtre uniquement"
+    }
   }
 }

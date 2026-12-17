@@ -1,10 +1,12 @@
-# Sparrow public REST API
+# Gloam public REST API
+
+The same reference, with a place to create credentials, is on the site at `/developers`.
 
 Base URL: `/api/v1`. JSON in, JSON out. Authentication: OAuth2 **client credentials**.
 
 ## Get credentials and a token
 
-1. Log in on the website, open your profile, and create an API client. You get a `client_id`
+1. Log in on the website, open the Developers page (`/developers`), and create an API client. You get a `client_id`
    and a `client_secret` (shown once).
 2. Exchange them for an access token (valid one hour):
 

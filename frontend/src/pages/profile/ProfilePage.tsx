@@ -1,3 +1,5 @@
+import { ArrowRight } from 'lucide-react';
+import { Link } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +8,6 @@ import { Avatar } from '../../components/Avatar';
 import { Alert, Field, SubmitButton } from '../../components/form';
 import { api } from '../../lib/api';
 import { check, rules, type Errors } from '../../lib/validation';
-import { ApiClients } from './ApiClients';
 
 const MAX_AVATAR = 2 * 1024 * 1024;
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
@@ -117,7 +118,13 @@ export function ProfilePage() {
         </fieldset>
         <SubmitButton busy={save.isPending}>{t('profile.save')}</SubmitButton>
       </form>
-      <ApiClients />
+      <Link to="/developers" className="lift mt-10 flex items-center justify-between gap-4 rounded-2xl p-6 ring-1 ring-line hover:bg-paper/5">
+        <span>
+          <span className="block font-display text-lg font-bold">{t('apiClients.title')}</span>
+          <span className="block text-sm text-haze">{t('apiClients.summary')}</span>
+        </span>
+        <ArrowRight aria-hidden="true" className="size-5 shrink-0 text-haze" />
+      </Link>
     </section>
   );
 }

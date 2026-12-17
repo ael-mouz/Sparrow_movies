@@ -1,6 +1,7 @@
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import type pg from 'pg';
 import { apiClientRoutes } from './api/clientRoutes.js';
@@ -48,8 +49,10 @@ export interface AppDeps {
 
 export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, fetchImage }: AppDeps) {
   const app = express();
+  // visitors reach us through Vercel and Railway's edge: count their real address, not the proxy's,
+  // so rate limits apply per person instead of to everyone at once
+  app.set('trust proxy', env.NODE_ENV === 'production' ? 2 : 1);
   app.disable('x-powered-by');
-  app.set('trust proxy', 1);
   app.use(helmet());
   // JSON and subtitles compressed; video, pictures and live sockets are left alone
   app.use(
@@ -123,6 +126,10 @@ export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, 
   });
 
   // public REST API: Bearer tokens only, no cookies
+  app.use(
+    '/api/v1',
+    rateLimit({ windowMs: 60_000, limit: env.NODE_ENV === 'test' ? 10_000 : 120, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests, slow down' } }),
+  );
   app.use('/api/v1', publicApi({ env, users, movies, comments, clients, downloads, fetchImage }));
 
   app.use('/api', imageRoutes(env.STORAGE_DIR));
