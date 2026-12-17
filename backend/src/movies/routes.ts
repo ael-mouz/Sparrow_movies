@@ -46,7 +46,7 @@ export interface MovieDeps {
 
 export function movieRoutes({ movies, comments, library, subtitlesFor }: MovieDeps) {
   const r = Router();
-  r.use(requireAuth);
+  r.use(['/library', '/movies', '/comments'], requireAuth);
 
   r.get('/library', async (req, res) => {
     const p = libraryQuery.parse(req.query);
