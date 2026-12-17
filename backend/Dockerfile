@@ -19,4 +19,5 @@ COPY --from=build /app/backend/dist backend/dist
 RUN mkdir -p backend/storage && chown node:node backend/storage
 USER node
 EXPOSE 3000
-CMD ["node", "backend/dist/index.js"]
+# passport-oauth2 still calls url.parse(); silence only that one deprecation (DEP0169)
+CMD ["node", "--disable-warning=DEP0169", "backend/dist/index.js"]
