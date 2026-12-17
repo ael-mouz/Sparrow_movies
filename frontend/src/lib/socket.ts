@@ -3,11 +3,11 @@ import { api } from './api';
 
 /**
  * Opens the realtime connection for watch rooms. When the API runs on its own origin
- * (VITE_SOCKET_URL, e.g. the web app on Vercel and the API on Render), the session cookie is not
+ * (VITE_API_URL, e.g. the web app on Vercel and the API on Render), the session cookie is not
  * sent there, so before each (re)connection the app asks the API for a one-minute token.
  */
 export function openRoomSocket(): Socket {
-  const remote = import.meta.env.VITE_SOCKET_URL;
+  const remote = import.meta.env.VITE_API_URL;
   return io(remote || window.location.origin, {
     path: '/api/socket.io',
     transports: ['websocket'],

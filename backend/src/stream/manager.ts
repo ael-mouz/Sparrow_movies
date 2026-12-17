@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type pg from 'pg';
 import { buffer } from 'node:stream/consumers';
@@ -24,7 +24,12 @@ export interface ManagerOptions {
   allowedTorrentHosts: string[];
   /** tests only: skip trackers */
   noTrackers?: boolean;
+  /** films on disk never take more than this; least recently watched films make room */
+  maxStorageBytes?: number;
 }
+
+export class StorageFullError extends Error {}
+const IN_USE_MINUTES = 15;
 
 export class DownloadManager {
   private readonly active = new Map<string, Promise<ActiveDownload>>();
@@ -98,6 +103,7 @@ export class DownloadManager {
     const dir = this.dir('movies', movie.id);
     const engine = new TorrentEngine(meta, { dir, noTrackers: this.opts.noTrackers });
     const videoPath = engine.filePath(video);
+    await this.makeRoom(movie.id, video.length);
     await this.db.query(
       `INSERT INTO downloads (movie_id, status, file_path, size_bytes, last_watched) VALUES ($1, 'downloading', $2, $3, now())
        ON CONFLICT (movie_id) DO UPDATE SET last_watched = now(), status = CASE WHEN downloads.status = 'complete' THEN 'complete' ELSE 'downloading' END`,
@@ -139,11 +145,13 @@ export class DownloadManager {
 
   /** WebVTT text for a language, converting (and caching) a subtitle file from the torrent if needed. */
   async subtitle(movieId: string, lang: string, dl?: ActiveDownload): Promise<string | null> {
-    const { rows } = await this.db.query<{ file_path: string }>(
-      'SELECT file_path FROM subtitles WHERE movie_id = $1 AND language = $2',
+    const { rows } = await this.db.query<{ vtt: string | null; file_path: string | null }>(
+      'SELECT vtt, file_path FROM subtitles WHERE movie_id = $1 AND language = $2',
       [movieId, lang],
     );
-    if (rows[0]) return readFile(rows[0].file_path, 'utf8').catch(() => null);
+    const row = rows[0];
+    if (row?.vtt) return row.vtt;
+    if (row?.file_path) return readFile(row.file_path, 'utf8').catch(() => null);
     const file = dl?.subtitleFiles.find((f) => subtitleLanguage(f.path) === lang && f.length <= MAX_SUBTITLE_BYTES);
     if (!dl || !file) return null;
     const raw = await buffer(dl.engine.createReadStream(file));
@@ -151,22 +159,83 @@ export class DownloadManager {
   }
 
   async saveSubtitle(movieId: string, lang: string, vtt: string): Promise<string> {
-    const file = this.dir('subtitles', movieId, `${lang}.vtt`);
-    await mkdir(path.dirname(file), { recursive: true });
-    await writeFile(file, vtt);
     await this.db.query(
-      `INSERT INTO subtitles (movie_id, language, file_path) VALUES ($1, $2, $3)
-       ON CONFLICT (movie_id, language) DO UPDATE SET file_path = EXCLUDED.file_path`,
-      [movieId, lang, file],
+      `INSERT INTO subtitles (movie_id, language, vtt) VALUES ($1, $2, $3)
+       ON CONFLICT (movie_id, language) DO UPDATE SET vtt = EXCLUDED.vtt, file_path = NULL`,
+      [movieId, lang, vtt],
     );
     return vtt;
+  }
+
+  /** Languages not looked up online for this movie in the last week; marks them as looked up. */
+  async claimLookups(movieId: string, langs: string[]): Promise<string[]> {
+    if (!langs.length) return [];
+    const { rows } = await this.db.query<{ language: string }>(
+      `INSERT INTO subtitle_lookups (movie_id, language) SELECT $1, unnest($2::text[])
+       ON CONFLICT (movie_id, language) DO UPDATE SET checked_at = now()
+         WHERE subtitle_lookups.checked_at < now() - interval '7 days'
+       RETURNING language`,
+      [movieId, langs],
+    );
+    return rows.map((r) => r.language);
   }
 
   // ---------------------------------------------------------------- 30-day cleanup
 
   startCleanup(): void {
-    void this.cleanup();
+    void this.reconcile().then(() => this.cleanup());
     this.cleanupTimer = setInterval(() => void this.cleanup(), DAY_MS);
+  }
+
+  /**
+   * Forgets downloads whose files are gone, e.g. after a restart on a host without a persistent
+   * disk; they are downloaded again on the next play.
+   */
+  async reconcile(): Promise<number> {
+    const { rows } = await this.db.query<{ movie_id: string; file_path: string | null }>('SELECT movie_id, file_path FROM downloads');
+    let gone = 0;
+    for (const r of rows) {
+      const exists = r.file_path ? await access(r.file_path).then(() => true, () => false) : false;
+      if (exists) continue;
+      await this.db.query('DELETE FROM downloads WHERE movie_id = $1', [r.movie_id]);
+      gone += 1;
+    }
+    return gone;
+  }
+
+  /**
+   * Evicts the least recently watched films until `bytes` more fit under the storage cap.
+   * Films watched in the last few minutes are never evicted.
+   */
+  async makeRoom(movieId: string, bytes: number): Promise<void> {
+    const cap = this.opts.maxStorageBytes;
+    if (!cap) return;
+    const existing = await this.db.query('SELECT 1 FROM downloads WHERE movie_id = $1', [movieId]);
+    if (existing.rowCount) return; // already counted, its files are on disk
+    if (bytes > cap) throw new StorageFullError('film larger than the storage cap');
+    const { rows } = await this.db.query<{ movie_id: string; size: string; in_use: boolean }>(
+      `SELECT movie_id, coalesce(size_bytes, 0) AS size, last_watched > now() - make_interval(mins => $2) AS in_use
+       FROM downloads WHERE movie_id <> $1 ORDER BY last_watched ASC`,
+      [movieId, IN_USE_MINUTES],
+    );
+    let used = rows.reduce((sum, r) => sum + Number(r.size), 0);
+    for (const r of rows) {
+      if (used + bytes <= cap) break;
+      if (r.in_use) continue;
+      await this.erase(r.movie_id);
+      used -= Number(r.size);
+    }
+    if (used + bytes > cap) throw new StorageFullError('storage is full of films being watched');
+  }
+
+  private async erase(movieId: string) {
+    await this.stop(movieId);
+    await rm(this.dir('movies', movieId), { recursive: true, force: true });
+    await rm(this.dir('subtitles', movieId), { recursive: true, force: true });
+    await rm(this.dir('torrents', `${movieId}.torrent`), { force: true });
+    // subtitles stored in the database are tiny and stay for the next viewer
+    await this.db.query('DELETE FROM subtitles WHERE movie_id = $1 AND vtt IS NULL', [movieId]);
+    await this.db.query('DELETE FROM downloads WHERE movie_id = $1', [movieId]);
   }
 
   /** Erases movies nobody watched for `days` days. */
@@ -175,14 +244,7 @@ export class DownloadManager {
       `SELECT movie_id FROM downloads WHERE last_watched < now() - make_interval(days => $1)`,
       [days],
     );
-    for (const { movie_id } of rows) {
-      await this.stop(movie_id);
-      await rm(this.dir('movies', movie_id), { recursive: true, force: true });
-      await rm(this.dir('subtitles', movie_id), { recursive: true, force: true });
-      await rm(this.dir('torrents', `${movie_id}.torrent`), { force: true });
-      await this.db.query('DELETE FROM subtitles WHERE movie_id = $1', [movie_id]);
-      await this.db.query('DELETE FROM downloads WHERE movie_id = $1', [movie_id]);
-    }
+    for (const { movie_id } of rows) await this.erase(movie_id);
     return rows.map((r) => r.movie_id);
   }
 }

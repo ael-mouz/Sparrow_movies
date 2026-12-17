@@ -38,6 +38,7 @@ export interface StreamInfo {
   progress: number;
   peers: number;
   subtitles: { language: string; url: string }[];
+  videoUrl: string;
 }
 
 export interface UserRef {

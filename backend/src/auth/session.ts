@@ -7,6 +7,7 @@ import type { UsersRepo } from '../users/repo.js';
 export const SESSION_COOKIE = 'sid';
 const MAX_AGE_S = 60 * 60 * 24 * 7;
 const SOCKET_AUDIENCE = 'socket';
+const MEDIA_AUDIENCE = 'media';
 
 interface SessionClaims {
   sub: string;
@@ -75,6 +76,23 @@ export class Sessions {
       // invalid or expired
     }
     return undefined;
+  }
+
+  /**
+   * Signed media URLs: the web app may load video and subtitles straight from the API's own
+   * origin (no cookie there), so those URLs carry a token bound to one user and one movie.
+   */
+  mediaToken(userId: string, movieId: string): string {
+    return jwt.sign({ sub: userId, mid: movieId }, this.env.SESSION_SECRET, { algorithm: 'HS256', audience: MEDIA_AUDIENCE, expiresIn: '8h' });
+  }
+
+  verifyMediaToken(token: string, movieId: string): string | undefined {
+    try {
+      const claims = jwt.verify(token, this.env.SESSION_SECRET, { algorithms: ['HS256'], audience: MEDIA_AUDIENCE }) as { sub: string; mid: string };
+      return claims.mid === movieId ? claims.sub : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   /** Reads the cookie and sets req.userId when the session is valid. Never fails the request. */

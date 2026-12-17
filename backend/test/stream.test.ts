@@ -1,3 +1,4 @@
+import request from 'supertest';
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
@@ -155,6 +156,22 @@ describe.skipIf(!TEST_DB)('streaming', () => {
     expect((await b.get(`/api/stream/${ids['Old Film']}/subtitles/zz.vtt`)).status).toBe(404);
     expect((await b.get(`/api/stream/${ids['Old Film']}/subtitles/..%2F..%2Fx.vtt`)).status).toBe(404);
     expect((await b.get(`/api/movies/${ids['Old Film']}`)).body.subtitles).toEqual(['en']);
+  });
+
+  it('serves media to a signed URL without the cookie, for that movie only', async () => {
+    const info = await b.get(`/api/stream/${ids['Old Film']}/info`);
+    const sub = info.body.subtitles[0].url as string;
+    expect(sub).toMatch(/\?t=/);
+    const anon = request(t.app);
+    const ok = await anon.get(sub).set('Origin', ORIGIN);
+    expect(ok.status).toBe(200);
+    expect(ok.headers['access-control-allow-origin']).toBe(ORIGIN);
+    expect(ok.headers['cross-origin-resource-policy']).toBe('cross-origin');
+    const token = new URL(sub, ORIGIN).searchParams.get('t')!;
+    expect((await anon.get(`/api/stream/${ids['New Film']}/subtitles/en.vtt?t=${token}`)).status).toBe(401);
+    expect((await anon.get(`/api/stream/${ids['Old Film']}/info?t=${token}`)).status).toBe(401);
+    const foreign = await anon.get(sub).set('Origin', 'https://evil.example');
+    expect(foreign.headers['access-control-allow-origin']).toBeUndefined();
   });
 
   it('refuses torrents from hosts that are not known sources', async () => {

@@ -9,7 +9,7 @@ import type { UsersRepo } from '../users/repo.js';
 import type { TorrentFile } from '../torrent/metainfo.js';
 import type { TorrentEngine } from '../torrent/engine.js';
 import { probe, transcodeArgs, type ProbeResult } from './ffmpeg.js';
-import type { ActiveDownload, DownloadManager } from './manager.js';
+import { StorageFullError, type ActiveDownload, type DownloadManager } from './manager.js';
 
 const NATIVE: Record<string, string> = { mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm' };
 const LANG = /^[a-z]{2}$/;
@@ -52,9 +52,15 @@ export interface StreamDeps {
   downloads: DownloadManager;
   /** fetches subtitles from an online service (OpenSubtitles) when the torrent has none */
   fetchSubtitles?: (movie: { id: string; imdb_id: string | null }, langs: string[]) => Promise<void>;
+  media: {
+    sign: (userId: string, movieId: string) => string;
+    verify: (token: string, movieId: string) => string | undefined;
+    /** the web app's origin, allowed to load media cross-origin */
+    origin: string;
+  };
 }
 
-export function streamRoutes({ movies, users, downloads, fetchSubtitles }: StreamDeps) {
+export function streamRoutes({ movies, users, downloads, fetchSubtitles, media }: StreamDeps) {
   const api = Router();
   /** ffmpeg reads the raw file back from us over loopback HTTP, so it can seek with Range requests. */
   const internal = Router();
@@ -80,6 +86,7 @@ export function streamRoutes({ movies, users, downloads, fetchSubtitles }: Strea
       return { dl: await downloads.open(movie), movieId: movie.id, imdb: movie.imdb_id, language: movie.language };
     } catch (err) {
       console.info(`[stream] ${movie.id}: ${(err as Error).message}`);
+      if (err instanceof StorageFullError) throw new HttpError(503, 'The projector room is full right now. Try again in a few minutes.');
       throw new HttpError(502, 'This movie cannot be downloaded right now');
     }
   }
@@ -93,6 +100,15 @@ export function streamRoutes({ movies, users, downloads, fetchSubtitles }: Strea
     return p;
   }
 
+  // video and subtitle URLs work with the session cookie or with their signed token
+  api.use(['/stream/:id/video', '/stream/:id/subtitles/:file'], (req, res, next) => {
+    const t = req.query.t;
+    if (!req.userId && typeof t === 'string') req.userId = media.verify(t, String(req.params.id));
+    if (req.headers.origin === media.origin) {
+      res.set({ 'Access-Control-Allow-Origin': media.origin, Vary: 'Origin', 'Cross-Origin-Resource-Policy': 'cross-origin' });
+    }
+    next();
+  });
   api.use('/stream', requireAuth);
 
   api.get('/stream/:id/info', async (req, res) => {
@@ -107,18 +123,20 @@ export function streamRoutes({ movies, users, downloads, fetchSubtitles }: Strea
     const wanted = new Set(['en']);
     if (me && me.language !== (language ?? 'en')) wanted.add(me.language);
     let langs = await downloads.subtitleLanguages(movieId, dl);
-    const missing = [...wanted].filter((l) => !langs.includes(l));
+    const missing = fetchSubtitles ? await downloads.claimLookups(movieId, [...wanted].filter((l) => !langs.includes(l))) : [];
     if (missing.length && fetchSubtitles) {
       await fetchSubtitles({ id: movieId, imdb_id: imdb }, missing).catch((err: Error) => console.info(`[subtitles] ${err.message}`));
       langs = await downloads.subtitleLanguages(movieId, dl);
     }
 
+    const token = media.sign(req.userId!, movieId);
     res.json({
       mode: native ? 'direct' : 'transcode',
       duration: info?.duration ?? null,
       progress: Math.round(dl.engine.progress * 1000) / 10,
       peers: dl.engine.peerCount,
-      subtitles: langs.map((l) => ({ language: l, url: `/api/stream/${movieId}/subtitles/${l}.vtt` })),
+      subtitles: langs.map((l) => ({ language: l, url: `/api/stream/${movieId}/subtitles/${l}.vtt?t=${token}` })),
+      videoUrl: `/api/stream/${movieId}/video?t=${token}`,
     });
   });
 

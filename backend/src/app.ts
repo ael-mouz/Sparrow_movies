@@ -67,12 +67,18 @@ export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, 
       ...(env.NODE_ENV !== 'production' && env.DEV_TORRENT_HOSTS ? env.DEV_TORRENT_HOSTS.split(',').map((h) => h.trim()) : []),
     ],
     noTrackers,
+    maxStorageBytes: env.STORAGE_MAX_GB * 1024 ** 3,
   });
   const stream = streamRoutes({
     movies,
     users,
     downloads,
     fetchSubtitles: env.OPENSUBTITLES_API_KEY ? openSubtitles(env.OPENSUBTITLES_API_KEY, downloads) : undefined,
+    media: {
+      sign: (u, m) => sessions.mediaToken(u, m),
+      verify: (t, m) => sessions.verifyMediaToken(t, m),
+      origin: new URL(env.PUBLIC_URL).origin,
+    },
   });
   app.use(stream.internal);
   const clients = new ApiClientsRepo(db);

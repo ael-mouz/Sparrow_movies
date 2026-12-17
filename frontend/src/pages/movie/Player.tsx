@@ -3,7 +3,7 @@ import { lazy, Suspense, useImperativeHandle, useRef, useState, type ReactNode, 
 import { useTranslation } from 'react-i18next';
 import { Hall2D } from '../../components/cinema/Hall2D';
 import { HALL, type SeatInfo } from '../../components/cinema/seats';
-import { api } from '../../lib/api';
+import { api, mediaUrl } from '../../lib/api';
 import type { StreamInfo } from '../../lib/types';
 
 const Hall3D = lazy(() => import('../../components/cinema/Hall3D'));
@@ -126,7 +126,7 @@ export function Player({
 
   const s = info.data;
   const transcoded = s.mode === 'transcode';
-  const src = `/api/stream/${movieId}/video${transcoded && offset ? `?start=${Math.floor(offset)}` : ''}`;
+  const src = mediaUrl(`${s.videoUrl}${transcoded && offset ? `&start=${Math.floor(offset)}` : ''}`);
   const hallSeats = seats ?? defaultSeats(viewer);
   const in3d = view === '3d';
 
@@ -142,7 +142,7 @@ export function Player({
       muted={muted}
       autoPlay={wantPlay}
       playsInline
-      crossOrigin="use-credentials"
+      crossOrigin="anonymous"
       preload="auto"
       className={in3d ? 'pointer-events-none absolute size-px opacity-0' : 'aspect-video w-full bg-black'}
       onTimeUpdate={(e) => setCurrent(offset + e.currentTarget.currentTime)}
@@ -162,7 +162,7 @@ export function Player({
         <track
           key={sub.language}
           kind="subtitles"
-          src={sub.url}
+          src={mediaUrl(sub.url)}
           srcLang={sub.language}
           label={LANG_NAMES[sub.language] ?? sub.language}
           default={sub.language === userLanguage && sub.language !== 'en'}

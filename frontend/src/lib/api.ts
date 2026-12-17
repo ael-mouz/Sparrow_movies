@@ -33,3 +33,6 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   return body as T;
 }
+
+/** URL for media the API serves (video, subtitles): straight from the API origin when it has its own. */
+export const mediaUrl = (path: string) => `${import.meta.env.VITE_API_URL ?? ''}${path}`;
