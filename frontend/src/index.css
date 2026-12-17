@@ -43,9 +43,12 @@ body {
   background: rgb(217 169 91 / 0.35);
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-lamp);
-  outline-offset: 2px;
+/* in the base layer so a component's own focus style (outline-none, a ring) wins */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-lamp);
+    outline-offset: 2px;
+  }
 }
 
 h1, h2, h3 {

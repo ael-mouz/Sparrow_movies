@@ -99,7 +99,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           aria-activedescendant={items[active] ? `pal-${items[active].id}` : undefined}
           placeholder={t('palette.placeholder')}
           autoComplete="off"
-          className="h-14 w-full bg-transparent text-base placeholder:text-haze focus:outline-none"
+          className="h-14 w-full bg-transparent text-base outline-none placeholder:text-haze focus:outline-none focus-visible:outline-none"
         />
         <kbd className="hidden rounded-md bg-paper/8 px-1.5 py-0.5 font-mono text-xs text-haze sm:block">Esc</kbd>
       </div>
