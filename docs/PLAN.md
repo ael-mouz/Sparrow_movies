@@ -60,6 +60,7 @@ docker-compose.yml
 3. **Streaming** — own torrent client, stream while downloading, ffmpeg for mkv, subtitles, 30-day cleanup.
 4. **Public API** — OAuth2 token endpoint and every route in III.4 with correct status codes, plus docs that show it is RESTful.
 5. **Cinema UI** — cinema-themed design (from the Figma draft), lobby → hall → screen flow, 2D/3D toggle.
+   Streaming-site patterns as inspiration (in the spirit of sites like Cineby, without copying their brand or assets): full-width hero with backdrop and a watch button, horizontal poster rows, posters that expand with details on hover, slim translucent top bar, dark theme with one accent color.
 6. **Watch rooms (bonus)** — host a private room, invite links that issue tickets, seat map with live seat picking, synced playback, text chat, voice/video calls.
 
 The subject only grades bonus work if the mandatory part is perfect, so phases 1–4 come first and every phase must keep the browser console free of errors and warnings.

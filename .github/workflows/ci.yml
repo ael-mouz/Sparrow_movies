@@ -7,6 +7,18 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: hypertube
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: hypertube_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U hypertube" --health-interval 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://hypertube:ci-only-password@localhost:5432/hypertube_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

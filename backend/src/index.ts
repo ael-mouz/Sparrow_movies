@@ -2,12 +2,13 @@ import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
 import { migrate } from './db/migrate.js';
 import { closePool, getPool } from './db/pool.js';
+import { smtpMailer } from './mail/mailer.js';
 
 const env = loadEnv();
 const db = getPool(env.DATABASE_URL);
 await migrate(db);
 
-const server = createApp({ env, db }).listen(env.PORT, () => {
+const server = createApp({ env, db, mailer: smtpMailer(env) }).listen(env.PORT, () => {
   console.log(`API listening on :${env.PORT}`);
 });
 
