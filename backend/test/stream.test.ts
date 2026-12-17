@@ -192,3 +192,12 @@ describe.skipIf(!TEST_DB)('streaming', () => {
     expect(existsSync(path.join(t.env.STORAGE_DIR, 'movies', ids['Old Film']!))).toBe(true);
   });
 });
+
+describe('archiveFileUrl', () => {
+  it('points at the file inside the archive.org item', async () => {
+    const { archiveFileUrl } = await import('../src/stream/routes.js');
+    expect(archiveFileUrl('night_of_the_living_dead', 'night_of_the_living_dead/Night Of The Living Dead.mp4')).toBe(
+      'https://archive.org/download/night_of_the_living_dead/Night%20Of%20The%20Living%20Dead.mp4',
+    );
+  });
+});

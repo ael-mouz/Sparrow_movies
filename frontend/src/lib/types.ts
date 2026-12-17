@@ -91,6 +91,8 @@ export interface StreamInfo {
   peers: number;
   subtitles: { language: string; url: string }[];
   videoUrl: string;
+  /** The same file on its public host (archive.org), played from there to spare the server. */
+  directUrl?: string;
 }
 
 export interface UserRef {

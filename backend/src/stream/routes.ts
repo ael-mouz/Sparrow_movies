@@ -16,6 +16,12 @@ const LANG = /^[a-z]{2}$/;
 
 const extOf = (f: TorrentFile) => f.path.split('.').pop()!.toLowerCase();
 
+/** archive.org serves every file of an item at /download/<item>/<path inside the item's torrent>. */
+export function archiveFileUrl(identifier: string, torrentPath: string): string {
+  const inside = torrentPath.split('/').slice(1).map(encodeURIComponent).join('/');
+  return `https://archive.org/download/${encodeURIComponent(identifier)}/${inside}`;
+}
+
 /** Serves bytes of a torrent file with HTTP Range support, waiting for pieces as they download. */
 function sendRange(req: Request, res: Response, engine: TorrentEngine, file: TorrentFile, type: string) {
   const size = file.length;
@@ -52,6 +58,8 @@ export interface StreamDeps {
   downloads: DownloadManager;
   /** fetches subtitles from an online service (OpenSubtitles) when the torrent has none */
   fetchSubtitles?: (movie: { id: string; imdb_id: string | null }, langs: string[]) => Promise<void>;
+  /** play archive.org films from archive.org itself, which saves this server's outbound traffic */
+  directArchive?: boolean;
   media: {
     sign: (userId: string, movieId: string) => string;
     verify: (token: string, movieId: string) => string | undefined;
@@ -60,7 +68,7 @@ export interface StreamDeps {
   };
 }
 
-export function streamRoutes({ movies, users, downloads, fetchSubtitles, media }: StreamDeps) {
+export function streamRoutes({ movies, users, downloads, fetchSubtitles, media, directArchive = false }: StreamDeps) {
   const api = Router();
   /** ffmpeg reads the raw file back from us over loopback HTTP, so it can seek with Range requests. */
   const internal = Router();
@@ -79,12 +87,13 @@ export function streamRoutes({ movies, users, downloads, fetchSubtitles, media }
     sendRange(req, res, dl.engine, dl.video, 'application/octet-stream');
   });
 
-  async function openFor(req: Request): Promise<{ dl: ActiveDownload; movieId: string; imdb: string | null; language: string | null }> {
+  async function openFor(req: Request): Promise<{ dl: ActiveDownload; movieId: string; imdb: string | null; language: string | null; archiveId: string | null }> {
     const movie = await movies.byId(String(req.params.id));
     if (!movie) throw new HttpError(404, 'Movie not found');
     if (!movie.torrent_url) throw new HttpError(404, 'Only the trailer of this film is available');
     try {
-      return { dl: await downloads.open(movie), movieId: movie.id, imdb: movie.imdb_id, language: movie.language };
+      const archiveId = movie.source === 'archive' ? movie.source_id : null;
+      return { dl: await downloads.open(movie), movieId: movie.id, imdb: movie.imdb_id, language: movie.language, archiveId };
     } catch (err) {
       console.info(`[stream] ${movie.id}: ${(err as Error).message}`);
       if (err instanceof StorageFullError) throw new HttpError(503, 'The projector room is full right now. Try again in a few minutes.');
@@ -113,7 +122,7 @@ export function streamRoutes({ movies, users, downloads, fetchSubtitles, media }
   api.use('/stream', requireAuth);
 
   api.get('/stream/:id/info', async (req, res) => {
-    const { dl, movieId, imdb, language } = await openFor(req);
+    const { dl, movieId, imdb, language, archiveId } = await openFor(req);
     await movies.markWatched(req.userId!, movieId);
     await downloads.touch(movieId);
     const native = NATIVE[extOf(dl.video)];
@@ -138,6 +147,7 @@ export function streamRoutes({ movies, users, downloads, fetchSubtitles, media }
       peers: dl.engine.peerCount,
       subtitles: langs.map((l) => ({ language: l, url: `/api/stream/${movieId}/subtitles/${l}.vtt?t=${token}` })),
       videoUrl: `/api/stream/${movieId}/video?t=${token}`,
+      ...(directArchive && archiveId && native ? { directUrl: archiveFileUrl(archiveId, dl.video.path) } : {}),
     });
   });
 

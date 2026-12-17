@@ -27,6 +27,8 @@ const schema = z.object({
   TMDB_API_KEY: optional,
   OPENSUBTITLES_API_KEY: optional,
   OMDB_API_KEY: optional,
+  /** 'archive': archive.org films play from archive.org itself; 'off': everything streams through this server. */
+  DIRECT_PLAYBACK: z.enum(['archive', 'off']).default('archive'),
 
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: z.coerce.number().int().positive().default(1025),

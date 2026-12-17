@@ -98,6 +98,8 @@ export function Player({
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null);
   const [view, setView] = useState<CinemaView>('screen');
   const [offset, setOffset] = useState(0);
+  // archive.org copy refused or unreachable: play through our own server instead
+  const [directFailed, setDirectFailed] = useState(false);
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(true);
   const [waiting, setWaiting] = useState(true);
@@ -291,7 +293,7 @@ export function Player({
   const atCredits = !!duration && duration > 600 && current > duration - Math.max(90, duration * 0.03);
   const showNext = !!upNext && atCredits && !nextDismissed && !follow;
   const showChrome = !idle || paused;
-  const src = s ? mediaUrl(`${s.videoUrl}${transcoded && offset ? `&start=${Math.floor(offset)}` : ''}`) : '';
+  const src = !s ? '' : s.directUrl && !directFailed ? s.directUrl : mediaUrl(`${s.videoUrl}${transcoded && offset ? `&start=${Math.floor(offset)}` : ''}`);
   const iconBtn = 'grid size-10 place-items-center rounded-full text-paper/90 transition-colors hover:bg-paper/12 hover:text-paper';
 
   return (
@@ -326,6 +328,9 @@ export function Player({
             const v = e.currentTarget;
             setNativeDuration(Number.isFinite(v.duration) ? v.duration : null);
             if (startAt > 5 && !transcoded && offset === 0 && v.currentTime < 1 && Number.isFinite(v.duration) && startAt < v.duration - 30) v.currentTime = startAt;
+          }}
+          onError={() => {
+            if (s.directUrl && !directFailed) setDirectFailed(true);
           }}
           onWaiting={() => setWaiting(true)}
           onPlaying={() => setWaiting(false)}

@@ -81,6 +81,7 @@ export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, 
     maxStorageBytes: env.STORAGE_MAX_GB * 1024 ** 3,
   });
   const stream = streamRoutes({
+    directArchive: env.DIRECT_PLAYBACK === 'archive',
     movies,
     users,
     downloads,
