@@ -4,7 +4,7 @@
   "outputDirectory": "frontend/dist",
   "framework": null,
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://sparrow-api.onrender.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://api-production-b93de19e.up.railway.app/api/:path*" },
     { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ],
   "headers": [
