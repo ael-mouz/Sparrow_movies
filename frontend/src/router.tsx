@@ -25,6 +25,11 @@ export const router = createBrowserRouter([
         children: [
           { path: 'library', element: <LibraryPage /> },
           { path: 'movies/:id', lazy: () => import('./pages/movie/MoviePage').then((m) => ({ Component: m.MoviePage })) },
+          { path: 'coming-soon', lazy: () => import('./pages/soon/ComingSoonPage').then((m) => ({ Component: m.ComingSoonPage })) },
+          { path: 'watchlist', lazy: () => import('./pages/watchlist/WatchlistPage').then((m) => ({ Component: m.WatchlistPage })) },
+          { path: 'people/:id', lazy: () => import('./pages/people/PersonPage').then((m) => ({ Component: m.PersonPage })) },
+          { path: 'profile/stubs', lazy: () => import('./pages/profile/StubsPage').then((m) => ({ Component: m.StubsPage })) },
+          { path: 'profile/year', lazy: () => import('./pages/profile/YearPage').then((m) => ({ Component: m.YearPage })) },
           { path: 'profile', lazy: () => import('./pages/profile/ProfilePage').then((m) => ({ Component: m.ProfilePage })) },
           { path: 'users/:id', lazy: () => import('./pages/profile/UserPage').then((m) => ({ Component: m.UserPage })) },
           { path: 'rooms', lazy: () => import('./pages/rooms/RoomsPage').then((m) => ({ Component: m.RoomsPage })) },

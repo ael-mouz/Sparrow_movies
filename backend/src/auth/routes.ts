@@ -91,7 +91,7 @@ export function authRoutes({ env, db, users, sessions, mailer }: AuthDeps) {
       await mailer
         .send({
           to: user.email,
-          subject: 'Reset your Sparrow password',
+          subject: 'Reset your Gloam password',
           text: `Hi ${user.first_name},\n\nOpen this link within an hour to choose a new password:\n${link}\n\nIf you didn't ask for this, ignore this mail.`,
           html: `<p>Hi ${escapeHtml(user.first_name)},</p><p><a href="${escapeHtml(link)}">Choose a new password</a> (valid for one hour).</p><p>If you didn't ask for this, ignore this mail.</p>`,
         })

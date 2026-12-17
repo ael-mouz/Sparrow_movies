@@ -11,6 +11,9 @@ const MAX_CALL = 8;
 
 const roomId = z.object({ roomId: z.uuid() });
 const chatMsg = roomId.extend({ body: chatBody });
+/** live reactions that float over the screen; a fixed set, so nothing free-form is broadcast */
+export const REACTIONS = ['laugh', 'love', 'wow', 'scared', 'sad', 'clap'] as const;
+const reaction = roomId.extend({ kind: z.enum(REACTIONS) });
 const playback = roomId.extend({ position: z.number().min(0).max(24 * 3600), paused: z.boolean() });
 // WebRTC offers, answers and ICE candidates are relayed as-is, within a size limit
 const signal = roomId.extend({
@@ -129,6 +132,14 @@ export class RoomHub {
       if (!this.chatLimit(socket.id)) return ack({ ok: false, error: 'Slow down a little' });
       const msg = await this.rooms.addMessage(id, userId, body);
       this.emit(id, 'chat', messageJson(msg));
+      ack({ ok: true });
+    });
+
+    let lastReaction = 0;
+    this.handle(socket, 'react', reaction, async ({ roomId: id, kind }, ack) => {
+      if (Date.now() - lastReaction < 250) return ack({ ok: false, error: 'Slow down a little' });
+      lastReaction = Date.now();
+      this.emit(id, 'react', { kind, userId, username: socket.data.username });
       ack({ ok: true });
     });
 

@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { Armchair, Maximize, Minimize, Monitor, Pause, Play, Subtitles, Volume2, VolumeX } from 'lucide-react';
+import { Armchair, Maximize, Minimize, Monitor, Pause, PictureInPicture2, Play, Settings2, SkipForward, Subtitles, Volume2, VolumeX } from 'lucide-react';
 import { lazy, Suspense, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { soloSeats, type SeatInfo } from '../../components/cinema/seats';
+import { Link } from 'react-router';
 import { api, mediaUrl } from '../../lib/api';
-import type { StreamInfo } from '../../lib/types';
+import type { MovieCard, StreamInfo } from '../../lib/types';
 
 const Hall3D = lazy(() => import('../../components/cinema/Hall3D'));
 
@@ -43,7 +44,30 @@ export interface PlayerProps {
   control?: Ref<PlayerControl>;
   /** play, pause and seeks made by this viewer */
   onPlayState?: (s: { position: number; paused: boolean }) => void;
+  /** where to start, in seconds (continue watching) */
+  startAt?: number;
+  /** the film offered when this one reaches its credits */
+  upNext?: MovieCard | null;
+  /** names over friends' heads in the hall, "row-col" to name */
+  names?: Map<string, string>;
+  /** drawn over the picture (live reactions) */
+  overlay?: ReactNode;
+  roomId?: string;
 }
+
+type SubSize = 's' | 'm' | 'l';
+const SUB_SIZE: Record<SubSize, string> = { s: 'text-base sm:text-lg', m: 'text-lg sm:text-2xl', l: 'text-xl sm:text-[2rem]' };
+const prefs = {
+  get: () => {
+    try {
+      return { subSize: 'm' as SubSize, ambient: true, ...JSON.parse(localStorage.getItem('gloam.player') ?? '{}') } as { subSize: SubSize; ambient: boolean };
+    } catch {
+      return { subSize: 'm' as SubSize, ambient: true };
+    }
+  },
+  set: (p: { subSize: SubSize; ambient: boolean }) => localStorage.setItem('gloam.player', JSON.stringify(p)),
+};
+const seatName = (s: { row: number; col: number }) => `${String.fromCharCode(65 + s.row)}${s.col + 1}`;
 
 /**
  * Plays a film while the server downloads it, either as the picture alone or from a seat
@@ -61,6 +85,11 @@ export function Player({
   follow = false,
   control,
   onPlayState,
+  startAt = 0,
+  upNext,
+  names,
+  overlay,
+  roomId,
 }: PlayerProps) {
   const { t } = useTranslation();
   const stage = useRef<HTMLDivElement>(null);
@@ -77,6 +106,15 @@ export function Player({
   const [fullscreen, setFullscreen] = useState(false);
   const [idle, setIdle] = useState(false);
   const [cue, setCue] = useState('');
+  const [settings, setSettings] = useState(prefs.get);
+  const [menu, setMenu] = useState(false);
+  const [nextDismissed, setNextDismissed] = useState(false);
+  const ambient = useRef<HTMLCanvasElement>(null);
+  const changeSettings = (p: Partial<typeof settings>) => {
+    const next = { ...settings, ...p };
+    setSettings(next);
+    prefs.set(next);
+  };
   const info = useQuery({
     queryKey: ['stream', movieId],
     queryFn: () => api<StreamInfo>(`/stream/${movieId}/info`),
@@ -136,6 +174,52 @@ export function Player({
     return () => tracks.forEach((tr) => tr.removeEventListener('cuechange', onCue));
   }, [videoEl, activeSub, s]);
 
+  // remember where the viewer is, every 15 seconds and when they leave
+  const lastSaved = useRef(0);
+  const save = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    save.current = () => {
+    const v = videoRef.current;
+    const total = transcoded ? (s?.duration ?? 0) : (v?.duration ?? 0);
+    const position = offset + (v?.currentTime ?? 0);
+    if (!v || !Number.isFinite(total) || total <= 0 || position < 5) return;
+    lastSaved.current = Date.now();
+    void api(`/movies/${movieId}/progress`, {
+      method: 'PUT',
+      body: JSON.stringify({ position, duration: total, seat: seatName(viewer), ...(roomId ? { roomId } : {}) }),
+      keepalive: true,
+    }).catch(() => undefined);
+    };
+  });
+  useEffect(() => {
+    if (!paused && Date.now() - lastSaved.current > 15_000) save.current();
+  }, [current, paused]);
+  useEffect(() => {
+    const leave = () => save.current();
+    window.addEventListener('pagehide', leave);
+    return () => {
+      window.removeEventListener('pagehide', leave);
+      leave();
+    };
+  }, []);
+
+  // ambient light: the picture's colours glow softly round it
+  useEffect(() => {
+    if (!settings.ambient || view !== 'screen' || !videoEl) return;
+    const c = ambient.current?.getContext('2d');
+    if (!c) return;
+    const id = window.setInterval(() => {
+      if (videoEl.readyState >= 2) {
+        try {
+          c.drawImage(videoEl, 0, 0, 32, 18);
+        } catch {
+          // a frame that can't be read leaves the last glow
+        }
+      }
+    }, 200);
+    return () => window.clearInterval(id);
+  }, [settings.ambient, view, videoEl]);
+
   useEffect(() => {
     const onChange = () => setFullscreen(document.fullscreenElement === stage.current);
     document.addEventListener('fullscreenchange', onChange);
@@ -161,6 +245,13 @@ export function Player({
     if (document.fullscreenElement) void document.exitFullscreen();
     else void stage.current?.requestFullscreen().catch(() => undefined);
   };
+  const togglePip = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (document.pictureInPictureElement) void document.exitPictureInPicture().catch(() => undefined);
+    else void v.requestPictureInPicture().catch(() => undefined);
+  };
+  const canPip = typeof document !== 'undefined' && 'pictureInPictureEnabled' in document && document.pictureInPictureEnabled;
   const toggleMute = () => {
     if (videoRef.current) videoRef.current.muted = !muted;
     setMuted(!muted);
@@ -190,6 +281,8 @@ export function Player({
   };
 
   const in3d = view === '3d';
+  const atCredits = !!duration && duration > 600 && current > duration - Math.max(90, duration * 0.03);
+  const showNext = !!upNext && atCredits && !nextDismissed && !follow;
   const showChrome = !idle || paused;
   const src = s ? mediaUrl(`${s.videoUrl}${transcoded && offset ? `&start=${Math.floor(offset)}` : ''}`) : '';
   const iconBtn = 'grid size-10 place-items-center rounded-full text-paper/90 transition-colors hover:bg-paper/12 hover:text-paper';
@@ -202,6 +295,9 @@ export function Player({
       onPointerMove={wake}
       className={`relative size-full overflow-hidden bg-black outline-none ${showChrome ? '' : 'cursor-none'}`}
     >
+      {settings.ambient && !in3d && (
+        <canvas ref={ambient} width={32} height={18} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full scale-110 opacity-60 blur-3xl" />
+      )}
       {s && (
         <video
           ref={(el) => {
@@ -216,9 +312,14 @@ export function Player({
           crossOrigin="anonymous"
           preload="auto"
           onClick={togglePlay}
-          className={in3d ? 'pointer-events-none absolute size-px opacity-0' : 'absolute inset-0 size-full object-contain'}
+          // stays full size under the hall: browsers stop drawing frames of a video that isn't on screen
+          className="absolute inset-0 size-full object-contain"
           onTimeUpdate={(e) => setCurrent(offset + e.currentTarget.currentTime)}
-          onLoadedMetadata={(e) => setNativeDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : null)}
+          onLoadedMetadata={(e) => {
+            const v = e.currentTarget;
+            setNativeDuration(Number.isFinite(v.duration) ? v.duration : null);
+            if (startAt > 5 && !transcoded && offset === 0 && v.currentTime < 1 && Number.isFinite(v.duration) && startAt < v.duration - 30) v.currentTime = startAt;
+          }}
           onWaiting={() => setWaiting(true)}
           onPlaying={() => setWaiting(false)}
           onCanPlay={() => setWaiting(false)}
@@ -243,7 +344,7 @@ export function Player({
       {in3d && (
         <div className="absolute inset-0">
           <Suspense fallback={<p className="grid h-full place-items-center text-haze">{t('player.loading3d')}</p>}>
-            <Hall3D video={videoEl} seats={seats ?? soloSeats(viewer)} viewer={viewer} onSelectSeat={onSelectSeat} />
+            <Hall3D video={videoEl} seats={seats ?? soloSeats(viewer)} viewer={viewer} onSelectSeat={onSelectSeat} names={names} />
           </Suspense>
         </div>
       )}
@@ -260,8 +361,26 @@ export function Player({
 
       {cue && activeSub !== 'off' && (
         <p className={`pointer-events-none absolute inset-x-0 px-6 text-center transition-[bottom] duration-300 ${showChrome ? 'bottom-24' : 'bottom-10'}`}>
-          <span className="whitespace-pre-line rounded-md bg-black/70 px-3 py-1 text-lg font-semibold leading-relaxed text-white [box-decoration-break:clone] sm:text-2xl">{cue}</span>
+          <span className={`whitespace-pre-line rounded-md bg-black/70 px-3 py-1 font-medium leading-relaxed text-white [box-decoration-break:clone] ${SUB_SIZE[settings.subSize]}`}>{cue}</span>
         </p>
+      )}
+
+      {overlay}
+
+      {showNext && upNext && (
+        <div className="absolute bottom-28 right-4 z-10 w-[min(22rem,calc(100%-2rem))] animate-[rise_.3s_var(--ease-out-soft)] overflow-hidden rounded-2xl bg-night/90 ring-1 ring-line backdrop-blur sm:right-6">
+          <div className="flex gap-3 p-3">
+            {upNext.backdropUrl && <img src={upNext.backdropUrl} alt="" className="aspect-video w-28 shrink-0 rounded-lg object-cover" />}
+            <div className="min-w-0">
+              <p className="text-xs text-haze">{t('player.upNext')}</p>
+              <p className="truncate text-sm text-paper">{upNext.title}</p>
+              <div className="mt-2 flex gap-2">
+                <Link to={`/movies/${upNext.id}?play=1`} className="btn btn-sm btn-lamp h-9"><SkipForward aria-hidden="true" className="size-4" />{t('player.watchNext')}</Link>
+                <button type="button" onClick={() => setNextDismissed(true)} className="btn btn-sm btn-quiet h-9">{t('player.keepWatching')}</button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* top: way back, and how to watch */}
@@ -321,18 +440,45 @@ export function Player({
             <button type="button" onClick={toggleMute} className={iconBtn} aria-label={muted ? t('player.unmute') : t('player.mute')} aria-pressed={muted}>
               {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
             </button>
-            <span className="px-2 text-sm tabular-nums text-paper/80">
+            <span className="px-2 font-mono text-[13px] tabular text-paper/80">
               {clock(current)} <span className="text-paper/40">/ {duration ? clock(duration) : '--:--'}</span>
             </span>
             {follow && <span className="truncate px-2 text-sm text-paper/60">{t('player.followHost')}</span>}
             <span className="flex-1" />
             <span className="hidden px-2 text-xs text-paper/45 md:inline">{t('player.status', { progress: s.progress, peers: s.peers })}</span>
             {subtitleLangs.length > 0 && (
-              <button type="button" onClick={cycleSubs} className={`${iconBtn} w-auto gap-1.5 px-3 text-xs font-bold`} aria-label={t('player.subtitles')}>
-                <Subtitles className="size-5" />
+              <button type="button" onClick={cycleSubs} className={`${iconBtn} w-auto gap-1.5 px-3 font-mono text-xs`} aria-label={t('player.subtitles')}>
+                <Subtitles aria-hidden="true" className="size-5" />
                 {activeSub === 'off' ? t('player.off') : activeSub.toUpperCase()}
               </button>
             )}
+            {canPip && !in3d && (
+              <button type="button" onClick={togglePip} className={`${iconBtn} hidden sm:grid`} aria-label={t('player.pip')}>
+                <PictureInPicture2 aria-hidden="true" className="size-5" />
+              </button>
+            )}
+            <div className="relative">
+              <button type="button" onClick={() => setMenu(!menu)} className={iconBtn} aria-label={t('player.settings')} aria-expanded={menu} aria-haspopup="true">
+                <Settings2 aria-hidden="true" className="size-5" />
+              </button>
+              {menu && (
+                <div className="absolute bottom-12 right-0 w-64 animate-[rise_.18s_var(--ease-out-soft)] rounded-2xl bg-night/95 p-3 text-sm ring-1 ring-line backdrop-blur">
+                  <p className="px-1 pb-2 text-xs text-haze">{t('player.subtitleSize')}</p>
+                  <div role="radiogroup" aria-label={t('player.subtitleSize')} className="grid grid-cols-3 gap-1">
+                    {(['s', 'm', 'l'] as const).map((k) => (
+                      <button key={k} type="button" role="radio" aria-checked={settings.subSize === k} onClick={() => changeSettings({ subSize: k })}
+                        className={`min-h-10 rounded-lg ${settings.subSize === k ? 'bg-paper text-night' : 'bg-paper/6 text-paper/80 hover:bg-paper/12'}`}>
+                        {t(`player.size.${k}`)}
+                      </button>
+                    ))}
+                  </div>
+                  <label className="mt-3 flex min-h-10 cursor-pointer items-center justify-between gap-3 px-1">
+                    <span>{t('player.ambient')}</span>
+                    <input type="checkbox" checked={settings.ambient} onChange={(e) => changeSettings({ ambient: e.target.checked })} className="size-4 accent-[var(--color-lamp)]" />
+                  </label>
+                </div>
+              )}
+            </div>
             <button type="button" onClick={toggleFullscreen} className={iconBtn} aria-label={fullscreen ? t('player.exitFullscreen') : t('player.fullscreen')}>
               {fullscreen ? <Minimize className="size-5" /> : <Maximize className="size-5" />}
             </button>

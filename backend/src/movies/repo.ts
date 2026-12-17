@@ -111,6 +111,12 @@ export class MoviesRepo {
     return byRow;
   }
 
+  /** Catalog entries of one source, by their ids there. */
+  async bySource(source: string, ids: string[]): Promise<Map<string, MovieRow>> {
+    const { rows } = await this.db.query<MovieRow>('SELECT * FROM movies WHERE source = $1 AND source_id = ANY ($2::text[])', [source, ids]);
+    return new Map(rows.map((r) => [r.source_id, r]));
+  }
+
   async byId(id: string): Promise<MovieRow | undefined> {
     if (!isUuid(id)) return undefined;
     const { rows } = await this.db.query<MovieRow>('SELECT * FROM movies WHERE id = $1', [id]);
@@ -203,6 +209,7 @@ export function movieCard(m: MovieRow & { watched?: boolean }) {
     backdropUrl: imageUrl(m.backdrop_url, 1280),
     playable: m.torrent_url !== null,
     hasTrailer: m.trailer_key !== null,
+    trailerKey: m.trailer_key,
     genres: m.genres,
     watched: Boolean(m.watched),
   };

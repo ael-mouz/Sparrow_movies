@@ -31,7 +31,7 @@ const schema = z.object({
   SMTP_PORT: z.coerce.number().int().positive().default(1025),
   SMTP_USER: optional,
   SMTP_PASS: optional,
-  MAIL_FROM: z.string().default('Sparrow <no-reply@sparrow.local>'),
+  MAIL_FROM: z.string().default('Gloam <no-reply@gloam.local>'),
 });
 
 export type Env = z.infer<typeof schema>;

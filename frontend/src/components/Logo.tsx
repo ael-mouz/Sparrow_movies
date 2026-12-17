@@ -1,16 +1,29 @@
-/** A projector lamp: one warm disc throwing a beam. */
+/**
+ * The Gloam mark: a G drawn as the last arc of light at dusk,
+ * its crossbar a projector beam opening toward the screen.
+ */
 export function Logo({ className = 'size-8' }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
       <defs>
-        <linearGradient id="beam" x1="0" x2="1">
-          <stop offset="0" stopColor="#ffb547" stopOpacity="0.9" />
-          <stop offset="1" stopColor="#ffb547" stopOpacity="0" />
+        <linearGradient id="gloam-beam" x1="0" x2="1">
+          <stop offset="0" stopColor="#e8c17f" />
+          <stop offset="1" stopColor="#d9a95b" stopOpacity="0.35" />
         </linearGradient>
       </defs>
-      <path d="M11 16 31 5v22Z" fill="url(#beam)" />
-      <circle cx="10" cy="16" r="7.5" fill="#ffb547" />
-      <circle cx="10" cy="16" r="3" fill="#130f18" />
+      <path d="M23.1 7.6A11 11 0 1 0 27 16" fill="none" stroke="#d9a95b" strokeWidth="4.2" strokeLinecap="round" />
+      <path d="M15.2 16 28.6 12.6v6.8Z" fill="url(#gloam-beam)" />
+      <circle cx="15.6" cy="16" r="2.1" fill="#efe4d2" />
     </svg>
+  );
+}
+
+/** The mark with the name beside it. */
+export function Wordmark({ className = '' }: { className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-2 ${className}`}>
+      <Logo className="size-8" />
+      <span className="font-display text-2xl font-extrabold tracking-wide text-paper max-[379px]:sr-only">Gloam</span>
+    </span>
   );
 }

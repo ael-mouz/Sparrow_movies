@@ -15,6 +15,17 @@ interface Page {
   items: MovieCard[];
 }
 
+/** a mood is a genre with a floor on the rating */
+const MOODS = [
+  { id: 'cozy', genre: 'Family', minRating: '6', tone: '#d9a95b' },
+  { id: 'laugh', genre: 'Comedy', minRating: '6', tone: '#e8c17f' },
+  { id: 'heart', genre: 'Romance', minRating: '6', tone: '#c2605a' },
+  { id: 'edge', genre: 'Thriller', minRating: '6', tone: '#8e2a2c' },
+  { id: 'scared', genre: 'Horror', minRating: '5', tone: '#5b6b4a' },
+  { id: 'mind', genre: 'Science Fiction', minRating: '6', tone: '#5f86a8' },
+  { id: 'epic', genre: 'Adventure', minRating: '6', tone: '#a8743a' },
+] as const;
+
 const FILTER_KEYS = ['q', 'sort', 'order', 'genre', 'minRating', 'yearFrom', 'yearTo', 'playable'] as const;
 type FilterKey = (typeof FILTER_KEYS)[number];
 
@@ -32,6 +43,7 @@ export function LibraryPage() {
     queryFn: () => api<{ rows: { id: string; items: MovieCard[] }[] }>('/library/rows'),
     enabled: !narrowed,
   });
+  const cont = useQuery({ queryKey: ['continue'], queryFn: () => api<{ items: MovieCard[] }>('/me/continue'), enabled: !narrowed });
   const genres = useQuery({ queryKey: ['genres'], queryFn: () => api<{ genres: string[] }>('/library/genres') });
   const list = useInfiniteQuery({
     queryKey: ['library', filters],
@@ -65,27 +77,53 @@ export function LibraryPage() {
 
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const rows = narrowed ? [] : (shelves.data?.rows ?? []);
-  const candidates = rows.length ? rows.flatMap((r) => r.items.slice(0, 6)) : items.slice(0, 8);
-  const featured = narrowed ? undefined : (candidates.find((m) => m.backdropUrl) ?? candidates[0]);
+  const fallback = rows.flatMap((r) => r.items).find((m) => m.backdropUrl);
   const grid = items;
+  const mood = MOODS.find((m) => m.genre === filters.genre && (filters.minRating ?? '') === m.minRating);
+  const pickMood = (m: (typeof MOODS)[number]) => {
+    const next = new URLSearchParams(params);
+    if (mood?.id === m.id) {
+      next.delete('genre');
+      next.delete('minRating');
+    } else {
+      next.set('genre', m.genre);
+      next.set('minRating', m.minRating);
+    }
+    setParams(next, { replace: true });
+    document.getElementById('grid-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const chip = (active: boolean) =>
-    `shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${active ? 'bg-paper text-night' : 'bg-paper/6 text-haze hover:bg-paper/10 hover:text-paper'}`;
+    `min-h-11 shrink-0 rounded-full px-4 py-2 text-sm transition-colors ${active ? 'bg-paper text-night' : 'bg-paper/6 text-haze hover:bg-paper/10 hover:text-paper'}`;
 
   return (
     <>
-      {featured && <Spotlight movie={featured} />}
-      {rows.length > 0 && (
-        <div className="flex flex-col gap-12 pb-14 pt-2">
+      {!narrowed && <Spotlight fallback={fallback} />}
+      {!narrowed && (
+        <div className="flex flex-col gap-14 pb-16 pt-10">
+          <section aria-labelledby="moods" className="wrap">
+            <h2 id="moods" className="text-2xl sm:text-3xl">{t('library.moodTitle')}</h2>
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+              {MOODS.map((m) => (
+                <button key={m.id} type="button" onClick={() => pickMood(m)} aria-pressed={mood?.id === m.id}
+                  className="lift group relative flex min-h-24 flex-col justify-end overflow-hidden rounded-2xl p-4 text-left ring-1 ring-line"
+                  style={{ background: `radial-gradient(120% 90% at 0% 100%, ${m.tone}55, transparent 70%), var(--color-dusk)` }}>
+                  <span className="text-[0.9375rem] text-paper">{t(`library.moods.${m.id}`)}</span>
+                  <span className="text-xs text-haze">{m.genre}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+          {(cont.data?.items.length ?? 0) > 0 && <Row id="continue" title={t('library.continue')} items={cont.data!.items} wide />}
           {rows.map((r) => (
             <Row key={r.id} id={r.id} title={t(`library.rows.${r.id}`)} items={r.items} />
           ))}
         </div>
       )}
 
-      <section className={`mx-auto w-full max-w-[90rem] px-5 sm:px-10 ${featured ? 'pt-4' : 'pt-8'}`} aria-labelledby="grid-title">
+      <section className={`wrap ${narrowed ? 'pt-8' : 'pt-4'}`} aria-labelledby="grid-title">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 id="grid-title" className="font-display text-2xl font-bold sm:text-3xl">
-            {q ? t('library.resultsFor', { q }) : (filters.genre ?? (rows.length ? t('library.everything') : t('library.popular')))}
+          <h2 id="grid-title" className="scroll-mt-24 text-2xl sm:text-3xl">
+            {q ? t('library.resultsFor', { q }) : mood ? t(`library.moods.${mood.id}`) : (filters.genre ?? (rows.length ? t('library.everything') : t('library.popular')))}
           </h2>
           <div className="flex items-center gap-2">
             <label className="sr-only" htmlFor="sort">{t('library.sortBy')}</label>
@@ -102,7 +140,7 @@ export function LibraryPage() {
           </div>
         </div>
 
-        <div role="group" aria-label={t('library.genre')} className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 sm:-mx-10 sm:px-10">
+        <div role="group" aria-label={t('library.genre')} className="no-scrollbar -mx-[var(--gut)] mt-5 flex gap-2 overflow-x-auto px-[var(--gut)]">
           <button type="button" aria-pressed={filters.playable === '1'} className={chip(filters.playable === '1')} onClick={() => setFilter('playable', filters.playable ? '' : '1')}>
             {t('library.onlyFull')}
           </button>

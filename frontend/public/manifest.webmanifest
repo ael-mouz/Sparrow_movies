@@ -1,0 +1,13 @@
+{
+  "name": "Gloam",
+  "short_name": "Gloam",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#15100c",
+  "theme_color": "#15100c",
+  "icons": [
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

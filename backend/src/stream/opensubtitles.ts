@@ -21,7 +21,7 @@ const searchSchema = z.object({
 const downloadSchema = z.object({ link: z.url() });
 
 export function openSubtitles(apiKey: string, downloads: DownloadManager) {
-  const headers = { 'Api-Key': apiKey, 'User-Agent': 'Sparrow v0.1', Accept: 'application/json' };
+  const headers = { 'Api-Key': apiKey, 'User-Agent': 'Gloam v0.1', Accept: 'application/json' };
   return async (movie: { id: string; imdb_id: string | null }, langs: string[]) => {
     const imdb = movie.imdb_id?.replace(/^tt/, '');
     if (!imdb || !/^\d+$/.test(imdb)) return;

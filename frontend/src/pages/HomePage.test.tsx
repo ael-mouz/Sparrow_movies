@@ -14,8 +14,8 @@ describe('HomePage', () => {
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
-    expect(await screen.findByRole('heading', { name: 'Your own cinema, any night.' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Create a free account' })).toHaveAttribute('href', '/register');
+    expect(await screen.findByRole('heading', { name: 'A private cinema for you and your friends', level: 1 })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Create a free account' })[0]).toHaveAttribute('href', '/register');
     vi.unstubAllGlobals();
   });
 });

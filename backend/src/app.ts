@@ -18,6 +18,8 @@ import { Library } from './movies/library.js';
 import { Tmdb, TmdbSource } from './movies/metadata/tmdb.js';
 import { MoviesRepo } from './movies/repo.js';
 import { movieRoutes } from './movies/routes.js';
+import { PersonalRepo } from './movies/personal.js';
+import { personalRoutes } from './movies/personalRoutes.js';
 import { ArchiveSource } from './movies/sources/archive.js';
 import { LegitTorrentsSource } from './movies/sources/legittorrents.js';
 import type { MovieSource } from './movies/sources/types.js';
@@ -96,6 +98,21 @@ export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, 
     res.json({ status: 'ok', database });
   });
 
+  // what the landing page counts: no login, nothing personal
+  let statsCache: { at: number; body: unknown } | null = null;
+  app.get('/api/stats', async (_req, res) => {
+    if (!statsCache || statsCache.at < Date.now()) {
+      const { rows } = await db.query<{ now_playing: string; upcoming: string; free: string }>(
+        `SELECT (SELECT count(*) FROM movie_lists WHERE list = 'now_playing') AS now_playing,
+                (SELECT count(*) FROM movies WHERE release_date > now() AND source = 'tmdb') AS upcoming,
+                (SELECT count(*) FROM movies WHERE torrent_url IS NOT NULL) AS free`,
+      );
+      const r = rows[0]!;
+      statsCache = { at: Date.now() + 10 * 60_000, body: { nowPlaying: Number(r.now_playing), upcoming: Number(r.upcoming), free: Number(r.free) } };
+    }
+    res.set('Cache-Control', 'public, max-age=600').json(statsCache.body);
+  });
+
   // public REST API: Bearer tokens only, no cookies
   app.use('/api/v1', publicApi({ env, users, movies, comments, clients, downloads, fetchImage }));
 
@@ -103,7 +120,9 @@ export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, 
   app.use('/api', sameOrigin(env.PUBLIC_URL), sessions.load);
   app.use('/api/auth', authRoutes({ env, db, users, sessions, mailer }), oauthRoutes({ env, users, sessions }));
   app.use('/api', userRoutes({ users, sessions, storageDir: env.STORAGE_DIR }), multerErrors);
-  app.use('/api', movieRoutes({ movies, comments, library, subtitlesFor: (id) => downloads.subtitleLanguages(id) }));
+  const personal = new PersonalRepo(db);
+  app.use('/api', personalRoutes({ movies, personal, tmdb }));
+  app.use('/api', movieRoutes({ movies, comments, library, personal, subtitlesFor: (id) => downloads.subtitleLanguages(id) }));
   app.use('/api', stream.api);
   app.use('/api', apiClientRoutes(clients));
   app.use('/api', roomRoutes({ rooms, movies, sessions, hub }));

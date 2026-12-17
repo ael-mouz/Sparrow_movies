@@ -1,4 +1,4 @@
-# Sparrow — Hypertube
+# Gloam (Hypertube)
 
 A web app to search and stream legally distributable films over BitTorrent, styled as a cinema.
 Built for the 42 *Hypertube* subject, plus watch rooms with tickets, seats, chat and calls.
