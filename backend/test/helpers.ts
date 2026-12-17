@@ -17,6 +17,9 @@ export async function testApp(extraEnv: Record<string, string> = {}, sources: Mo
   if (!TEST_DB) throw new Error('TEST_DATABASE_URL is not set');
   const schema = `test_${Math.random().toString(36).slice(2, 10)}`;
   const admin = new pg.Pool({ connectionString: TEST_DB, max: 1 });
+  // extensions live in public; otherwise the first test schema would own them and others could not see them
+  await admin.query('CREATE EXTENSION IF NOT EXISTS citext WITH SCHEMA public').catch(() => undefined);
+  await admin.query('CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public').catch(() => undefined);
   await admin.query(`CREATE SCHEMA ${schema}`);
   const db = new pg.Pool({ connectionString: TEST_DB, max: 5, options: `-c search_path=${schema},public` });
   await migrate(db);
