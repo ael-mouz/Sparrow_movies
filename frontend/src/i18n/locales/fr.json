@@ -1,0 +1,10 @@
+{
+  "nav": { "library": "Bibliothèque", "login": "Connexion", "logout": "Déconnexion", "search": "Rechercher un film" },
+  "home": {
+    "title": "Votre cinéma privé",
+    "subtitle": "Des films libres de droits, diffusés pendant leur téléchargement. Créez une salle, distribuez des billets, choisissez vos places.",
+    "cta": "Entrer dans la salle"
+  },
+  "footer": { "rights": "© {{year}} Sparrow. Uniquement des films libres de droits ou légalement distribuables." },
+  "status": { "api": "Serveur", "up": "en ligne", "down": "hors ligne" }
+}

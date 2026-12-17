@@ -1,0 +1,10 @@
+{
+  "nav": { "library": "Library", "login": "Log in", "logout": "Log out", "search": "Search for a movie" },
+  "home": {
+    "title": "Your private cinema",
+    "subtitle": "Legally distributable films, streamed while they download. Host a room, hand out tickets, pick your seats.",
+    "cta": "Enter the hall"
+  },
+  "footer": { "rights": "© {{year}} Sparrow. Only royalty-free or legally distributable films." },
+  "status": { "api": "Server", "up": "online", "down": "offline" }
+}
