@@ -1,47 +1,38 @@
 import { createBrowserRouter } from 'react-router';
 import { GuestOnly, RequireAuth } from './auth/RequireAuth';
 import { Layout } from './components/Layout';
-import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
-import { LoginPage } from './pages/auth/LoginPage';
-import { RegisterPage } from './pages/auth/RegisterPage';
-import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { HomePage } from './pages/HomePage';
 import { LibraryPage } from './pages/library/LibraryPage';
-import { MoviePage } from './pages/movie/MoviePage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { ProfilePage } from './pages/profile/ProfilePage';
-import { UserPage } from './pages/profile/UserPage';
-import { JoinPage } from './pages/rooms/JoinPage';
-import { RoomPage } from './pages/rooms/RoomPage';
-import { RoomsPage } from './pages/rooms/RoomsPage';
 
 export const router = createBrowserRouter([
   {
     element: <Layout />,
+    // shown only while the first page's code loads
+    hydrateFallbackElement: <div className="min-h-dvh bg-hall" />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'reset-password', element: <ResetPasswordPage /> },
+      { path: 'reset-password', lazy: () => import('./pages/auth/ResetPasswordPage').then((m) => ({ Component: m.ResetPasswordPage })) },
       {
         element: <GuestOnly />,
         children: [
-          { path: 'login', element: <LoginPage /> },
-          { path: 'register', element: <RegisterPage /> },
-          { path: 'forgot-password', element: <ForgotPasswordPage /> },
+          { path: 'login', lazy: () => import('./pages/auth/LoginPage').then((m) => ({ Component: m.LoginPage })) },
+          { path: 'register', lazy: () => import('./pages/auth/RegisterPage').then((m) => ({ Component: m.RegisterPage })) },
+          { path: 'forgot-password', lazy: () => import('./pages/auth/ForgotPasswordPage').then((m) => ({ Component: m.ForgotPasswordPage })) },
         ],
       },
       {
         element: <RequireAuth />,
         children: [
           { path: 'library', element: <LibraryPage /> },
-          { path: 'movies/:id', element: <MoviePage /> },
-          { path: 'profile', element: <ProfilePage /> },
-          { path: 'users/:id', element: <UserPage /> },
-          { path: 'rooms', element: <RoomsPage /> },
-          { path: 'rooms/:id', element: <RoomPage /> },
-          { path: 'join/:code', element: <JoinPage /> },
+          { path: 'movies/:id', lazy: () => import('./pages/movie/MoviePage').then((m) => ({ Component: m.MoviePage })) },
+          { path: 'profile', lazy: () => import('./pages/profile/ProfilePage').then((m) => ({ Component: m.ProfilePage })) },
+          { path: 'users/:id', lazy: () => import('./pages/profile/UserPage').then((m) => ({ Component: m.UserPage })) },
+          { path: 'rooms', lazy: () => import('./pages/rooms/RoomsPage').then((m) => ({ Component: m.RoomsPage })) },
+          { path: 'rooms/:id', lazy: () => import('./pages/rooms/RoomPage').then((m) => ({ Component: m.RoomPage })) },
+          { path: 'join/:code', lazy: () => import('./pages/rooms/JoinPage').then((m) => ({ Component: m.JoinPage })) },
         ],
       },
-      { path: '*', element: <NotFoundPage /> },
+      { path: '*', lazy: () => import('./pages/NotFoundPage').then((m) => ({ Component: m.NotFoundPage })) },
     ],
   },
 ]);
