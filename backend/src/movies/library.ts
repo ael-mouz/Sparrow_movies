@@ -1,0 +1,93 @@
+import type { Tmdb } from './metadata/tmdb.js';
+import type { LibraryQuery, MovieRow, MoviesRepo } from './repo.js';
+import type { MovieSource } from './sources/types.js';
+
+const SEARCH_CACHE_MS = 10 * 60_000;
+const CATALOG_REFRESH_MS = 6 * 60 * 60_000;
+const CATALOG_PAGES = 3;
+
+/**
+ * Keeps a local catalog of what the external sources offer, so the library can be
+ * sorted, filtered and paged in SQL. Searches always ask every source too.
+ */
+export class Library {
+  private readonly searched = new Map<string, number>();
+  private timers: NodeJS.Timeout[] = [];
+  private enriching = false;
+
+  constructor(
+    private readonly repo: MoviesRepo,
+    private readonly sources: MovieSource[],
+    private readonly tmdb: Tmdb | null,
+    private readonly log: (msg: string) => void = (m) => console.info(`[library] ${m}`),
+  ) {}
+
+  start(): void {
+    void this.refreshCatalog();
+    this.timers.push(setInterval(() => void this.refreshCatalog(), CATALOG_REFRESH_MS));
+    if (this.tmdb) this.timers.push(setInterval(() => void this.enrichSome(), 5000));
+  }
+
+  stop(): void {
+    this.timers.forEach(clearInterval);
+    this.timers = [];
+  }
+
+  async refreshCatalog(): Promise<void> {
+    for (let page = 1; page <= CATALOG_PAGES; page++) {
+      await Promise.all(
+        this.sources.map(async (s) => {
+          try {
+            await this.repo.upsertMany(await s.popular(page));
+          } catch (err) {
+            this.log(`catalog: ${s.name} page ${page} unavailable (${(err as Error).message})`);
+          }
+        }),
+      );
+    }
+  }
+
+  /** Asks every source for `term` (once per term and page every 10 minutes) and stores the results. */
+  async searchSources(term: string, page: number): Promise<void> {
+    const key = `${term.toLowerCase()}|${page}`;
+    if ((this.searched.get(key) ?? 0) > Date.now()) return;
+    this.searched.set(key, Date.now() + SEARCH_CACHE_MS);
+    if (this.searched.size > 5000) this.searched.clear();
+    await Promise.all(
+      this.sources.map(async (s) => {
+        try {
+          await this.repo.upsertMany(await s.search(term, page));
+        } catch (err) {
+          this.log(`search: ${s.name} unavailable (${(err as Error).message})`);
+        }
+      }),
+    );
+  }
+
+  async browse(q: LibraryQuery, page: number) {
+    if (q.q) await this.searchSources(q.q, page);
+    return this.repo.library(q);
+  }
+
+  async enrich(movie: MovieRow): Promise<void> {
+    if (!this.tmdb || movie.enriched_at) return;
+    try {
+      await this.repo.applyEnrichment(movie.id, await this.tmdb.find(movie.title, movie.year));
+    } catch (err) {
+      this.log(`tmdb: ${(err as Error).message}`);
+    }
+  }
+
+  private async enrichSome(): Promise<void> {
+    if (this.enriching) return;
+    this.enriching = true;
+    try {
+      for (const m of await this.repo.needingEnrichment(15)) {
+        await this.enrich(m);
+        await new Promise((r) => setTimeout(r, 300));
+      }
+    } finally {
+      this.enriching = false;
+    }
+  }
+}

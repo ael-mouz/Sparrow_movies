@@ -8,11 +8,14 @@ const env = loadEnv();
 const db = getPool(env.DATABASE_URL);
 await migrate(db);
 
-const server = createApp({ env, db, mailer: smtpMailer(env) }).listen(env.PORT, () => {
+const { app, library } = createApp({ env, db, mailer: smtpMailer(env) });
+library.start();
+const server = app.listen(env.PORT, () => {
   console.log(`API listening on :${env.PORT}`);
 });
 
 function shutdown() {
+  library.stop();
   server.close(() => void closePool());
 }
 process.on('SIGINT', shutdown);

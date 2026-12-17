@@ -20,6 +20,9 @@ const schema = z.object({
   GITHUB_CLIENT_ID: optional,
   GITHUB_CLIENT_SECRET: optional,
 
+  TMDB_API_KEY: optional,
+  OPENSUBTITLES_API_KEY: optional,
+
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: z.coerce.number().int().positive().default(1025),
   SMTP_USER: optional,
