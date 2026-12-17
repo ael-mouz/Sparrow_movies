@@ -16,7 +16,7 @@ import type { ApiClientsRepo } from './clients.js';
 import { fetchPublicImage } from './safeFetchImage.js';
 
 const TOKEN_TTL_S = 3600;
-const AUDIENCE = 'hypertube-api';
+const AUDIENCE = 'gloam-api';
 
 export interface PublicApiDeps {
   env: Env;
@@ -43,7 +43,7 @@ export function publicApi({ env, users, movies, comments, clients, downloads, fe
   const bearer: RequestHandler = (req, res, next) => {
     const m = /^Bearer ([A-Za-z0-9._-]+)$/.exec(req.get('authorization') ?? '');
     if (!m) {
-      res.set('WWW-Authenticate', 'Bearer realm="hypertube"');
+      res.set('WWW-Authenticate', 'Bearer realm="gloam"');
       return next(new HttpError(401, 'Missing access token'));
     }
     try {
@@ -51,7 +51,7 @@ export function publicApi({ env, users, movies, comments, clients, downloads, fe
       req.userId = claims.sub;
       next();
     } catch {
-      res.set('WWW-Authenticate', 'Bearer realm="hypertube", error="invalid_token"');
+      res.set('WWW-Authenticate', 'Bearer realm="gloam", error="invalid_token"');
       next(new HttpError(401, 'Invalid or expired access token'));
     }
   };
@@ -101,7 +101,7 @@ export function publicApi({ env, users, movies, comments, clients, downloads, fe
         }
         const userId = await clients.verify(client_id, client_secret);
         if (!userId) {
-          res.status(401).set('WWW-Authenticate', 'Basic realm="hypertube"').json({ error: 'invalid_client' });
+          res.status(401).set('WWW-Authenticate', 'Basic realm="gloam"').json({ error: 'invalid_client' });
           return;
         }
         const token = jwt.sign({ sub: userId, client_id }, env.SESSION_SECRET, {

@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 const COMMON = new Set([
   'password', 'password1', 'password123', '12345678', '123456789', '1234567890', 'qwertyuiop',
-  'azertyuiop', 'iloveyou', 'sunshine1', 'football1', 'welcome1', 'admin123', 'letmein1', 'hypertube1',
+  'azertyuiop', 'iloveyou', 'sunshine1', 'football1', 'welcome1', 'admin123', 'letmein1', 'hypertube1', 'gloam1234',
 ]);
 
 export const passwordSchema = z

@@ -1,11 +1,11 @@
-# Hypertube (Sparrow) — architecture and phases
+# Gloam: architecture and phases
 
 This repo is the single home for the project. It merges three earlier repos
 with their full git history:
 
 | Old repo | Where its history lives | What happened to the code |
 |---|---|---|
-| `Sparrow_movies` | root history, code moved to `frontend/` | rebuilt on Vite + TypeScript (Phase 0) |
+| `Sparrow_movies` (renamed `gloam`) | root history, code moved to `frontend/` | rebuilt on Vite + TypeScript (Phase 0) |
 | `YTSwebsite` | merged into `legacy/ytswebsite/`, then removed | used the YTS API, which the subject forbids (not a legal source) |
 | `webtorrentTEST` | merged into `legacy/webtorrent-test/`, then removed | used `webtorrent`, which the subject bans |
 

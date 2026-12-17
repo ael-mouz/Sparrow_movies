@@ -11,7 +11,7 @@ const schema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   /** Where the browser app lives (used for redirects and links in mails). */
   PUBLIC_URL: z.url().default('http://localhost:5173'),
-  DATABASE_URL: z.string().default('postgres://hypertube:hypertube@localhost:5432/hypertube'),
+  DATABASE_URL: z.string().default('postgres://gloam:gloam@localhost:5432/gloam'),
   SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters'),
   STORAGE_DIR: z.string().default(path.resolve('storage')),
   /** disk budget for downloaded films, in GB */

@@ -11,14 +11,14 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: hypertube
+          POSTGRES_USER: gloam
           POSTGRES_PASSWORD: ci-only-password
-          POSTGRES_DB: hypertube_test
+          POSTGRES_DB: gloam_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U hypertube" --health-interval 5s --health-retries 10
+          --health-cmd "pg_isready -U gloam" --health-interval 5s --health-retries 10
     env:
-      TEST_DATABASE_URL: postgres://hypertube:ci-only-password@localhost:5432/hypertube_test
+      TEST_DATABASE_URL: postgres://gloam:ci-only-password@localhost:5432/gloam_test
     steps:
       - uses: actions/checkout@v4
       # ffmpeg for the stream tests. The runner's extra Microsoft apt source sometimes answers 403,

@@ -24,7 +24,7 @@ export async function testApp(extraEnv: Record<string, string> = {}, sources: Mo
   await admin.query(`CREATE SCHEMA ${schema}`);
   const db = new pg.Pool({ connectionString: TEST_DB, max: 5, options: `-c search_path=${schema},public` });
   await migrate(db);
-  const storage = await mkdtemp(path.join(os.tmpdir(), 'hypertube-'));
+  const storage = await mkdtemp(path.join(os.tmpdir(), 'gloam-'));
   const env = loadEnv({ ...process.env, PUBLIC_URL: ORIGIN, STORAGE_DIR: storage, ...extraEnv });
   const mailer = memoryMailer();
   const { app, library, downloads, hub, setPort } = createApp({ env, db, mailer, sources, torrentHosts, noTrackers: true });
