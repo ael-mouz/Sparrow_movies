@@ -306,12 +306,13 @@
     "done": "Terminé"
   },
   "apiClients": {
-    "title": "Accès API",
-    "help": "Créez des identifiants pour utiliser l'API REST publique (voir docs/API.md).",
+    "title": "Paramètres développeur",
+    "help": "Les identifiants permettent à votre application de lire l'API Gloam en votre nom. Chacun ne voit que les données publiques et votre propre compte.",
     "create": "Créer des identifiants",
     "secretOnce": "Copiez le secret maintenant : il ne sera plus affiché.",
     "revoke": "Révoquer",
-    "none": "Aucun client API pour l'instant."
+    "none": "Aucun client API pour l'instant.",
+    "summary": "Utile seulement si vous créez une application qui utilise l'API Gloam."
   },
   "rooms": {
     "title": "Salles de visionnage",

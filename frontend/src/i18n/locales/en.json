@@ -306,12 +306,13 @@
     "done": "Done"
   },
   "apiClients": {
-    "title": "API access",
-    "help": "Create client credentials to use the public REST API (see docs/API.md).",
+    "title": "Developer settings",
+    "help": "Credentials let your own app read the Gloam API as you. Each one can only see public data and your own account.",
     "create": "Create credentials",
     "secretOnce": "Copy the secret now: it won't be shown again.",
     "revoke": "Revoke",
-    "none": "No API clients yet."
+    "none": "No API clients yet.",
+    "summary": "Only needed if you build an app that uses the Gloam API."
   },
   "rooms": {
     "title": "Watch rooms",

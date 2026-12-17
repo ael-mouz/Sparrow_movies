@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '../../components/form';
 import { api } from '../../lib/api';
@@ -6,7 +8,8 @@ import { api } from '../../lib/api';
 export function ApiClients() {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
-  const list = useQuery({ queryKey: ['api-clients'], queryFn: () => api<{ clients: { clientId: string; createdAt: string }[] }>('/api-clients') });
+  const [open, setOpen] = useState(false);
+  const list = useQuery({ queryKey: ['api-clients'], enabled: open, queryFn: () => api<{ clients: { clientId: string; createdAt: string }[] }>('/api-clients') });
   const create = useMutation({
     mutationFn: () => api<{ clientId: string; clientSecret: string }>('/api-clients', { method: 'POST' }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['api-clients'] }),
@@ -17,8 +20,14 @@ export function ApiClients() {
   });
 
   return (
-    <details className="group mt-6 rounded-2xl ring-1 ring-line">
-      <summary className="cursor-pointer list-none px-6 py-4 font-display text-lg font-bold marker:hidden">{t('apiClients.title')}</summary>
+    <details className="group mt-10 rounded-2xl ring-1 ring-line" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 marker:hidden">
+        <span>
+          <span className="block font-display text-lg font-bold">{t('apiClients.title')}</span>
+          <span className="block text-sm text-haze">{t('apiClients.summary')}</span>
+        </span>
+        <ChevronDown aria-hidden className="size-5 shrink-0 text-haze transition-transform group-open:rotate-180" />
+      </summary>
       <div className="px-6 pb-6">
       <p className="text-sm text-haze">{t('apiClients.help')}</p>
       {create.data && (
