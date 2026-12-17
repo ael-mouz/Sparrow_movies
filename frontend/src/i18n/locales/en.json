@@ -3,23 +3,82 @@
     "library": "Browse",
     "login": "Log in",
     "logout": "Log out",
-    "search": "Search films",
+    "search": "Search",
     "profile": "Your profile",
-    "rooms": "Rooms"
+    "rooms": "Rooms",
+    "home": "Gloam home",
+    "main": "Main",
+    "soon": "Coming soon",
+    "soonShort": "Soon",
+    "watchlist": "Watchlist",
+    "watchlistShort": "List",
+    "stubs": "Ticket stubs",
+    "year": "Your year in film"
   },
   "home": {
-    "title": "Your own cinema, any night.",
-    "subtitle": "Pick a film, take a seat in a warm, dark hall, and watch it alone or with friends you invite.",
+    "title": "A private cinema for you and your friends",
+    "subtitle": "Watch new releases and free classics from a seat in a 3D hall, then send a ticket so friends join in sync.",
     "cta": "Create a free account",
-    "p1": "Sit where you like",
-    "p1Text": "Watch on a clean full screen, or from a seat inside a 3D auditorium where you can look around.",
-    "p2": "Invite with a ticket",
-    "p2Text": "Host a private screening, send the link, and everyone picks a seat in the same hall.",
-    "p3": "Talk through it",
-    "p3Text": "Chat, or switch on your mic and camera while the film plays in sync for everyone."
+    "proof": "{{now}} films in cinemas now, {{soon}} coming soon, {{free}} full films free to watch.",
+    "card": {
+      "title": "Friday night screening",
+      "time": "Friday 21:00, seat D6",
+      "1": "Sara took seat D7",
+      "2": "Yassine took seat D4",
+      "3": "Lina joined the call"
+    },
+    "howTitle": "From a film to a full row in three steps",
+    "steps": {
+      "1": {
+        "title": "Pick a film",
+        "text": "Browse by mood, see the trailer on hover, and open any film with its cast, rating and release date."
+      },
+      "2": {
+        "title": "Send a ticket",
+        "text": "Host a private room and share one link. Friends open it and land in the same hall."
+      },
+      "3": {
+        "title": "Take your seats",
+        "text": "Everyone picks a seat. The film plays in sync, with chat, voice and reactions."
+      }
+    },
+    "demoFilm": "Night of the Living Dead",
+    "inviteHelp": "Anyone with the link can pick a seat.",
+    "featuresTitle": "Everything a film night needs",
+    "featuresLead": "The parts that make a night in feel like going out.",
+    "features": {
+      "tonight": {
+        "title": "Tonight's pick",
+        "text": "One film chosen for the evening, its trailer already playing when you arrive."
+      },
+      "moods": {
+        "title": "Browse by mood",
+        "text": "Cozy, funny, scary or epic. Start from how you feel, not from a genre list."
+      },
+      "previews": {
+        "title": "Trailers on hover",
+        "text": "Rest on a poster and its trailer plays, muted, right inside the card."
+      },
+      "soon": {
+        "title": "Coming soon",
+        "text": "Release dates by week, with a reminder that adds the film to your watchlist."
+      },
+      "stubs": {
+        "title": "Ticket stubs",
+        "text": "Every film you finish leaves a stub with the date and your seat."
+      },
+      "reactions": {
+        "title": "Live reactions",
+        "text": "Laugh, gasp or clap and everyone in the room sees it float across the screen."
+      }
+    },
+    "closeTitle": "Your seat is free tonight",
+    "closeText": "Make an account in a minute, pick a film and send the first ticket.",
+    "footerNav": "Footer",
+    "tmdb": "Film data from TMDb."
   },
   "footer": {
-    "rights": "© {{year}} Sparrow"
+    "rights": "© {{year}} Gloam"
   },
   "auth": {
     "loginTitle": "Welcome back",
@@ -112,7 +171,21 @@
       "free": "Free to watch in full",
       "upcoming": "Coming soon",
       "popular": "Popular this week"
-    }
+    },
+    "ratingOf": "Rated {{value}} out of 10",
+    "progress": "Watched so far",
+    "tonight": "Tonight's pick",
+    "moodTitle": "Pick a mood",
+    "moods": {
+      "cozy": "Cozy night in",
+      "laugh": "Something funny",
+      "heart": "Love stories",
+      "edge": "On the edge",
+      "scared": "Scare me",
+      "mind": "Bend my mind",
+      "epic": "Big adventure"
+    },
+    "continue": "Continue watching"
   },
   "movie": {
     "notFound": "This film doesn't exist.",
@@ -136,7 +209,18 @@
     "watchTrailer": "Watch trailer",
     "trailer": "Trailer",
     "trailerOf": "Trailer for {{title}}",
-    "trailerOnly": "Only the trailer is available here. The full film is not legally free to stream."
+    "trailerOnly": "Only the trailer is available here. The full film is not legally free to stream.",
+    "yourRating": "Your rating",
+    "stars_one": "{{count}} star",
+    "stars_other": "{{count}} stars",
+    "outOn": "Out on",
+    "released": "Released",
+    "community": "Rated {{average}} by {{count}} Gloam viewers",
+    "resume": "Resume from {{time}}",
+    "rateTitle": "Rate this film",
+    "youGave_one": "You gave it {{count}} star.",
+    "youGave_other": "You gave it {{count}} stars.",
+    "rateHelp": "Tap a star to rate it once you have watched it."
   },
   "player": {
     "preparing": "Starting the projector…",
@@ -161,7 +245,19 @@
     "subtitles": "Subtitles",
     "off": "Off",
     "fullscreen": "Full screen",
-    "exitFullscreen": "Exit full screen"
+    "exitFullscreen": "Exit full screen",
+    "upNext": "Up next",
+    "watchNext": "Watch next",
+    "keepWatching": "Keep watching",
+    "pip": "Picture in picture",
+    "settings": "Player settings",
+    "subtitleSize": "Subtitle size",
+    "size": {
+      "s": "Small",
+      "m": "Medium",
+      "l": "Large"
+    },
+    "ambient": "Ambient light"
   },
   "apiClients": {
     "title": "API access",
@@ -235,7 +331,20 @@
     "legendTaken": "Taken",
     "legendFree": "Free",
     "panels": "Room panels",
-    "hostBadge": "host"
+    "hostBadge": "host",
+    "copyInvite": "Copy invite link",
+    "startsIn": "The film starts in",
+    "reactions": "Reactions",
+    "react": {
+      "laugh": "Laugh",
+      "love": "Love it",
+      "wow": "Wow",
+      "scared": "Scared",
+      "sad": "Sad",
+      "clap": "Applause"
+    },
+    "chatResting": "Chat is resting while the film plays.",
+    "showChat": "Show chat"
   },
   "join": {
     "title": "You're invited",
@@ -249,6 +358,63 @@
   },
   "notFound": {
     "title": "This screening doesn't exist.",
-    "back": "Back to Sparrow"
+    "back": "Back to Gloam"
+  },
+  "palette": {
+    "label": "Search films, rooms and pages",
+    "placeholder": "Search a film, a room or a page",
+    "searching": "Searching…",
+    "empty": "Nothing matches that. Try a title or an actor."
+  },
+  "watchlist": {
+    "add": "Add to watchlist",
+    "inList": "In your watchlist",
+    "remind": "Remind me",
+    "reminding": "Reminder on",
+    "title": "Your watchlist",
+    "empty": "Nothing saved yet. Add films you want to watch later and they wait here.",
+    "find": "Browse films",
+    "later": "Out later"
+  },
+  "people": {
+    "notFound": "We could not find this person.",
+    "born": "Born {{date}}",
+    "in": "in {{place}}",
+    "died": "Died {{date}}",
+    "films_one": "{{count}} film",
+    "films_other": "{{count}} films"
+  },
+  "soon": {
+    "title": "Coming soon",
+    "lead": "New films by release week. Ask for a reminder and we put it in your watchlist.",
+    "empty": "No release dates yet. Check back soon.",
+    "week": "Week of {{date}}"
+  },
+  "stubs": {
+    "title": "Ticket stubs",
+    "lead_one": "{{count}} film watched to the end.",
+    "lead_other": "{{count}} films watched to the end.",
+    "empty": "Your stubs appear here when you finish a film.",
+    "find": "Find a film",
+    "admit": "Admit one",
+    "date": "Date",
+    "seat": "Seat",
+    "no": "No.",
+    "with": "In {{room}}"
+  },
+  "year": {
+    "title": "Your {{year}} in film",
+    "pick": "Pick a year",
+    "films": "Films finished",
+    "hours": "Hours watched",
+    "together": "Watched with friends",
+    "seat": "Favourite seat",
+    "byMonth": "Films by month",
+    "chartLabel": "Films finished each month",
+    "genres": "Top genres",
+    "none": "No films finished this year yet.",
+    "filmCount_one": "{{count}} film",
+    "filmCount_other": "{{count}} films",
+    "ratings": "You rated {{count}} films, {{average}} stars on average."
   }
 }

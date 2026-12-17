@@ -15,3 +15,4 @@ coverage/
 
 # downloaded movies and caches
 backend/storage/
+.taste-skill/

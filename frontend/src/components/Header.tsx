@@ -1,19 +1,21 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { LogOut, Search, User, X } from 'lucide-react';
+import { BarChart3, Bookmark, CalendarDays, Clapperboard, LogOut, Search, Ticket, Tv, User } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Link, NavLink, useNavigate } from 'react-router';
 import { ME_KEY, useLogout, useMe, type Me } from '../auth/useAuth';
 import { languages, type Language } from '../i18n';
 import { api } from '../lib/api';
 import { Avatar } from './Avatar';
-import { Logo } from './Logo';
+import { CommandPalette, usePaletteShortcut } from './CommandPalette';
+import { Wordmark } from './Logo';
 
 export function Header() {
   const { t } = useTranslation();
   const me = useMe().data;
-  const { pathname } = useLocation();
   const [scrolled, setScrolled] = useState(false);
+  const [palette, setPalette] = useState(false);
+  usePaletteShortcut(setPalette);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -23,110 +25,72 @@ export function Header() {
   }, []);
 
   const link = ({ isActive }: { isActive: boolean }) =>
-    `rounded-full px-3.5 py-2 text-[0.9375rem] font-semibold transition-colors ${isActive ? 'text-paper' : 'text-haze hover:text-paper'}`;
+    `draw-line px-1 py-2 text-[0.9375rem] transition-colors ${isActive ? 'text-paper' : 'text-haze hover:text-paper'}`;
 
   return (
-    <header
-      className={`sticky top-0 z-40 transition-[background-color,box-shadow] duration-300 ${
-        scrolled ? 'bg-night/85 shadow-[0_1px_0_var(--color-line)] backdrop-blur-xl' : 'bg-gradient-to-b from-night/80 to-transparent'
-      }`}
-    >
-      <div className="mx-auto flex h-16 w-full max-w-[90rem] items-center gap-2 px-5 sm:gap-4 sm:px-10">
-        <Link to={me ? '/library' : '/'} className="flex shrink-0 items-center gap-2.5" aria-label="Sparrow">
-          <Logo />
-          <span className="hidden font-display text-xl font-bold tracking-tight sm:inline">Sparrow</span>
-        </Link>
+    <>
+      <header
+        className={`fixed inset-x-0 top-0 z-40 transition-[background-color,box-shadow] duration-300 ${
+          scrolled ? 'bg-night/85 shadow-[0_1px_0_var(--color-line)] backdrop-blur-xl' : 'bg-gradient-to-b from-night/85 to-transparent'
+        }`}
+      >
+        <div className="wrap flex h-[4.5rem] items-center gap-6">
+          <Link to={me ? '/library' : '/'} viewTransition className="shrink-0 rounded-lg" aria-label={t('nav.home')}>
+            <Wordmark />
+          </Link>
 
-        {me && (
-          <nav className="flex items-center" aria-label="Main">
-            <NavLink to="/library" className={link}>
-              {t('nav.library')}
-            </NavLink>
-            <NavLink to="/rooms" className={link}>
-              {t('nav.rooms')}
-            </NavLink>
-          </nav>
-        )}
+          {me && (
+            <nav className="hidden items-center gap-5 md:flex" aria-label={t('nav.main')}>
+              <NavLink to="/library" viewTransition className={link}>{t('nav.library')}</NavLink>
+              <NavLink to="/coming-soon" viewTransition className={link}>{t('nav.soon')}</NavLink>
+              <NavLink to="/watchlist" viewTransition className={link}>{t('nav.watchlist')}</NavLink>
+              <NavLink to="/rooms" viewTransition className={link}>{t('nav.rooms')}</NavLink>
+            </nav>
+          )}
 
-        <span className="flex-1" />
+          <span className="flex-1" />
 
-        {me ? (
-          <>
-            <SearchBox key={pathname === '/library' ? 'library' : 'other'} />
-            <AccountMenu me={me} />
-          </>
-        ) : (
-          <>
-            <LanguageSwitch />
-            <Link to="/login" className="btn btn-sm btn-quiet">
-              {t('nav.login')}
-            </Link>
-            <Link to="/register" className="btn btn-sm btn-lamp">
-              {t('auth.register')}
-            </Link>
-          </>
-        )}
-      </div>
-    </header>
+          {me ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setPalette(true)}
+                className="hidden h-11 items-center gap-3 rounded-full bg-paper/6 pl-4 pr-2 text-sm text-haze ring-1 ring-line transition hover:text-paper hover:ring-paper/25 md:flex"
+              >
+                <Search aria-hidden="true" className="size-4" />
+                {t('nav.search')}
+                <kbd className="rounded-md bg-paper/8 px-1.5 py-0.5 font-mono text-[11px]">Ctrl K</kbd>
+              </button>
+              <AccountMenu me={me} />
+            </>
+          ) : (
+            <>
+              <LanguageSwitch />
+              <Link to="/login" className="btn btn-sm btn-quiet">{t('nav.login')}</Link>
+              <Link to="/register" className="btn btn-sm btn-lamp hidden sm:inline-flex">{t('home.cta')}</Link>
+            </>
+          )}
+        </div>
+      </header>
+      {me && <TabBar onSearch={() => setPalette(true)} />}
+      {me && <CommandPalette open={palette} onClose={() => setPalette(false)} />}
+    </>
   );
 }
 
-function SearchBox() {
+/** Phones and small tablets: the main places as a bar at the bottom, in thumb reach. */
+function TabBar({ onSearch }: { onSearch: () => void }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const current = params.get('q') ?? '';
-  const [open, setOpen] = useState(current !== '');
-  const input = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (open) input.current?.focus();
-  }, [open]);
-
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className="btn btn-sm btn-quiet px-2.5" aria-label={t('nav.search')}>
-        <Search className="size-5" />
-      </button>
-    );
-  }
+  const tab = ({ isActive }: { isActive: boolean }) =>
+    `flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] ${isActive ? 'text-lamp' : 'text-haze'}`;
   return (
-    <form
-      role="search"
-      className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-paper/8 px-3.5 ring-1 ring-line focus-within:ring-lamp sm:max-w-xs"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const q = String(new FormData(e.currentTarget).get('q') ?? '').trim();
-        void navigate(q ? `/library?q=${encodeURIComponent(q)}` : '/library');
-      }}
-    >
-      <Search aria-hidden="true" className="size-4 shrink-0 text-haze" />
-      <label htmlFor="site-search" className="sr-only">
-        {t('nav.search')}
-      </label>
-      <input
-        ref={input}
-        id="site-search"
-        name="q"
-        type="search"
-        maxLength={100}
-        defaultValue={current}
-        placeholder={t('nav.search')}
-        onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
-        className="w-full min-w-0 bg-transparent text-sm placeholder:text-haze focus:outline-none [&::-webkit-search-cancel-button]:hidden"
-      />
-      <button
-        type="button"
-        aria-label={t('movie.cancel')}
-        onClick={() => {
-          setOpen(false);
-          if (current) void navigate('/library');
-        }}
-        className="text-haze hover:text-paper"
-      >
-        <X className="size-4" />
-      </button>
-    </form>
+    <nav aria-label={t('nav.main')} className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-night/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+      <NavLink to="/library" viewTransition className={tab}><Clapperboard aria-hidden="true" className="size-5" />{t('nav.library')}</NavLink>
+      <NavLink to="/coming-soon" viewTransition className={tab}><CalendarDays aria-hidden="true" className="size-5" />{t('nav.soonShort')}</NavLink>
+      <button type="button" onClick={onSearch} className={tab({ isActive: false })}><Search aria-hidden="true" className="size-5" />{t('nav.search')}</button>
+      <NavLink to="/watchlist" viewTransition className={tab}><Bookmark aria-hidden="true" className="size-5" />{t('nav.watchlistShort')}</NavLink>
+      <NavLink to="/rooms" viewTransition className={tab}><Tv aria-hidden="true" className="size-5" />{t('nav.rooms')}</NavLink>
+    </nav>
   );
 }
 
@@ -157,7 +121,7 @@ function LanguageSwitch() {
           aria-checked={i18n.resolvedLanguage === code}
           aria-label={languages[code]}
           onClick={() => change(code)}
-          className={`rounded-full px-2.5 py-1.5 transition-colors ${i18n.resolvedLanguage === code ? 'bg-paper text-night' : 'text-haze hover:text-paper'}`}
+          className={`min-h-9 rounded-full px-2.5 py-1.5 transition-colors ${i18n.resolvedLanguage === code ? 'bg-paper text-night' : 'text-haze hover:text-paper'}`}
         >
           {code.toUpperCase()}
         </button>
@@ -196,14 +160,20 @@ function AccountMenu({ me }: { me: Me }) {
         onClick={() => setOpen(!open)}
         className="block rounded-full ring-2 ring-transparent transition hover:ring-paper/20"
       >
-        <Avatar url={me.avatarUrl} name={me.username} size={36} />
+        <Avatar url={me.avatarUrl} name={me.username} size={40} />
       </button>
       {open && (
         <div role="menu" className="panel absolute right-0 top-12 w-60 origin-top-right animate-[rise_.18s_var(--ease-out-soft)] p-2 shadow-2xl shadow-black/50">
           <p className="truncate px-3 pb-2 pt-1.5 text-sm text-haze">{me.username}</p>
-          <Link role="menuitem" to="/profile" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-paper/6">
-            <User className="size-4 text-haze" /> {t('nav.profile')}
-          </Link>
+          {([
+            ['/profile', User, 'nav.profile'],
+            ['/profile/stubs', Ticket, 'nav.stubs'],
+            ['/profile/year', BarChart3, 'nav.year'],
+          ] as const).map(([to, Icon, key]) => (
+            <Link key={to} role="menuitem" to={to} viewTransition onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-paper/6">
+              <Icon aria-hidden="true" className="size-4 text-haze" /> {t(key)}
+            </Link>
+          ))}
           <div className="flex items-center justify-between px-3 py-2">
             <span className="text-sm text-haze">{t('profile.language')}</span>
             <LanguageSwitch />
@@ -212,9 +182,9 @@ function AccountMenu({ me }: { me: Me }) {
             role="menuitem"
             type="button"
             onClick={() => logout.mutate(undefined, { onSuccess: () => void navigate('/') })}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold hover:bg-paper/6"
+            className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-paper/6"
           >
-            <LogOut className="size-4 text-haze" /> {t('nav.logout')}
+            <LogOut aria-hidden="true" className="size-4 text-haze" /> {t('nav.logout')}
           </button>
         </div>
       )}

@@ -25,6 +25,26 @@ interface JoinAck {
   presence: { userId: string; username: string }[];
 }
 
+type Reaction = 'laugh' | 'love' | 'wow' | 'scared' | 'sad' | 'clap';
+const REACTIONS: Reaction[] = ['laugh', 'love', 'wow', 'scared', 'sad', 'clap'];
+const REACTION_GLYPH: Record<Reaction, string> = { laugh: '😂', love: '❤️', wow: '😮', scared: '😱', sad: '😢', clap: '👏' };
+
+function useNow(every: number) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), every);
+    return () => window.clearInterval(id);
+  }, [every]);
+  return now;
+}
+const countdown = (ms: number) => {
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return `${d ? `${d}d ` : ''}${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+};
+
 const DRIFT_S = 3;
 
 export function RoomPage() {
@@ -44,6 +64,10 @@ export function RoomPage() {
   const [seatError, setSeatError] = useState(false);
   const [tab, setTab] = useState<Tab>('chat');
   const [unread, setUnread] = useState(0);
+  const [reactions, setReactions] = useState<{ id: number; kind: Reaction; x: number; name: string }[]>([]);
+  const [filmPlaying, setFilmPlaying] = useState(false);
+  const [showChatAnyway, setShowChatAnyway] = useState(false);
+  const now = useNow(1000);
   const control = useRef<PlayerControl>(null);
   // the host's last command, and when we received it
   const target = useRef<{ playback: Playback; at: number } | null>(null);
@@ -69,6 +93,7 @@ export function RoomPage() {
       setMessages(res.messages);
       setOnline(new Set(res.presence.map((p) => p.userId)));
       target.current = { playback: res.playback, at: Date.now() };
+      setFilmPlaying(!res.playback.paused);
     };
     s.on('connect', () => void join());
     s.on('disconnect', () => setStatus((x) => (x === 'live' ? 'offline' : x)));
@@ -78,9 +103,15 @@ export function RoomPage() {
       if (tabRef.current !== 'chat') setUnread((n) => n + 1);
     });
     s.on('seats', (list: Ticket[]) => setTickets(list));
+    s.on('react', (r: { kind: Reaction; username: string }) => {
+      const id = Math.random();
+      setReactions((list) => [...list.slice(-24), { id, kind: r.kind, x: 10 + Math.random() * 80, name: r.username }]);
+      window.setTimeout(() => setReactions((list) => list.filter((x) => x.id !== id)), 2800);
+    });
     s.on('presence', (list: { userId: string }[]) => setOnline(new Set(list.map((p) => p.userId))));
     s.on('playback', (p: Playback) => {
       target.current = { playback: p, at: Date.now() };
+      setFilmPlaying(!p.paused);
     });
     s.on('removed', () => {
       setStatus('removed');
@@ -139,6 +170,11 @@ export function RoomPage() {
     });
   }, [allTickets, me?.id]);
 
+  const names = useMemo(
+    () => new Map(allTickets.filter((x) => x.seat && x.user.id !== me?.id).map((x) => [`${x.seat!.row}-${x.seat!.col}`, x.user.username])),
+    [allTickets, me?.id],
+  );
+
   if (room.isPending) return <div className="mx-auto mt-8 aspect-video w-full max-w-[90rem] animate-pulse rounded-3xl bg-paper/6" />;
   if (room.isError || status === 'removed' || status === 'closed') {
     const msg = status === 'closed' ? t('rooms.closed') : status === 'removed' ? t('rooms.removed') : t('rooms.notFound');
@@ -150,6 +186,9 @@ export function RoomPage() {
     );
   }
   const r = room.data;
+  const startsIn = r.startsAt ? new Date(r.startsAt).getTime() - now : 0;
+  const react = (kind: Reaction) => socket && void emit(socket, 'react', { roomId: r.id, kind });
+  const chatResting = filmPlaying && !showChatAnyway;
 
   const takeSeat = async (s: SeatInfo) => {
     setSeatError(false);
@@ -181,13 +220,13 @@ export function RoomPage() {
   ];
 
   return (
-    <article className="mx-auto flex w-full max-w-[100rem] flex-col gap-5 px-4 pt-4 sm:px-8">
+    <article className="wrap flex flex-col gap-5 pt-6">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <Link to="/rooms" className="grid size-10 place-items-center rounded-full bg-paper/8 hover:bg-paper/14" aria-label={t('nav.rooms')}>
+        <Link to="/rooms" className="grid size-11 place-items-center rounded-full bg-paper/8 hover:bg-paper/14" aria-label={t('nav.rooms')}>
           <ArrowLeft className="size-5" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display text-2xl font-bold leading-tight sm:text-3xl">{r.name}</h1>
+          <h1 className="truncate text-3xl leading-tight sm:text-4xl">{r.name}</h1>
           <p className="flex flex-wrap items-center gap-x-3 text-sm text-haze">
             <Link to={`/movies/${r.movie.id}`} className="font-semibold text-paper/80 hover:text-paper">{r.movie.title}</Link>
             <span>{r.isHost ? t('rooms.youHost') : t('rooms.host', { name: r.host.username })}</span>
@@ -218,9 +257,30 @@ export function RoomPage() {
               autoPlay={false}
               follow={!r.isHost}
               onPlayState={(p) => {
+                if (r.isHost) setFilmPlaying(!p.paused);
                 if (r.isHost && socket) void emit(socket, 'playback', { roomId: r.id, ...p });
               }}
+              names={names}
+              roomId={r.id}
+              overlay={
+                <div aria-live="off" className="pointer-events-none absolute inset-0 overflow-hidden">
+                  {reactions.map((x) => (
+                    <span key={x.id} className="absolute bottom-20 flex animate-[float-up_2.8s_ease-out_forwards] flex-col items-center" style={{ left: `${x.x}%`, ['--dx' as string]: `${(x.x - 50) / 3}px` }}>
+                      <span className="text-4xl">{REACTION_GLYPH[x.kind]}</span>
+                      <span className="rounded-full bg-black/50 px-2 text-[11px] text-paper/80">{x.name}</span>
+                    </span>
+                  ))}
+                </div>
+              }
             />
+            {startsIn > 0 && !filmPlaying && (
+              <div className="pointer-events-none absolute inset-x-0 top-16 flex justify-center">
+                <div className="rounded-2xl bg-night/80 px-6 py-4 text-center ring-1 ring-line backdrop-blur">
+                  <p className="text-sm text-haze">{t('rooms.startsIn')}</p>
+                  <p className="mt-1 font-mono text-4xl tabular text-lamp">{countdown(startsIn)}</p>
+                </div>
+              </div>
+            )}
             {blocked && (
               <div className="absolute inset-0 grid place-items-center bg-black/60 backdrop-blur-sm">
                 <div className="flex flex-col items-center gap-4 text-center">
@@ -231,6 +291,14 @@ export function RoomPage() {
                 </div>
               </div>
             )}
+          </div>
+          <div role="group" aria-label={t('rooms.reactions')} className="flex flex-wrap gap-2">
+            {REACTIONS.map((k) => (
+              <button key={k} type="button" disabled={status !== 'live'} onClick={() => react(k)} aria-label={t(`rooms.react.${k}`)}
+                className="grid size-11 place-items-center rounded-full bg-paper/6 text-2xl ring-1 ring-line transition hover:-translate-y-0.5 hover:bg-paper/12 active:scale-90 disabled:opacity-40">
+                <span aria-hidden="true">{REACTION_GLYPH[k]}</span>
+              </button>
+            ))}
           </div>
           <CallPanel socket={status === 'live' ? socket : null} roomId={r.id} myName={me?.username ?? ''} />
         </section>
@@ -259,7 +327,13 @@ export function RoomPage() {
               ))}
             </div>
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="flex min-h-0 flex-1 flex-col">
-              {tab === 'chat' && <ChatPanel socket={status === 'live' ? socket : null} roomId={r.id} messages={messages} meId={me?.id ?? ''} />}
+              {tab === 'chat' && chatResting && (
+                <div className="m-auto flex max-w-xs flex-col items-center gap-3 p-6 text-center">
+                  <p className="text-paper/85">{t('rooms.chatResting')}</p>
+                  <button type="button" onClick={() => setShowChatAnyway(true)} className="btn btn-sm btn-soft">{t('rooms.showChat')}</button>
+                </div>
+              )}
+              {tab === 'chat' && !chatResting && <ChatPanel socket={status === 'live' ? socket : null} roomId={r.id} messages={messages} meId={me?.id ?? ''} />}
               {tab === 'seats' && (
                 <div className="flex flex-col gap-4 overflow-y-auto p-5">
                   <SeatMap seats={seats} onSelect={(s) => void takeSeat(s)} />

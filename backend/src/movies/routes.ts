@@ -5,6 +5,7 @@ import { HttpError } from '../http/errors.js';
 import { commentBody, commentJson, type CommentsRepo } from './comments.js';
 import { imageUrl } from '../images/proxy.js';
 import type { Library } from './library.js';
+import type { PersonalRepo } from './personal.js';
 import { movieCard, SORTS, type MovieRow, type MoviesRepo } from './repo.js';
 
 export const PAGE_SIZE = 24;
@@ -21,7 +22,7 @@ const libraryQuery = z.object({
   playable: z.enum(['1']).optional(),
 });
 
-export function movieDetails(m: MovieRow, extra: { watched: boolean; commentCount: number; subtitles: string[] }) {
+export function movieDetails(m: MovieRow, extra: { watched: boolean; commentCount: number; subtitles: string[]; personal?: unknown }) {
   return {
     ...movieCard({ ...m, watched: extra.watched }),
     summary: m.summary,
@@ -33,11 +34,13 @@ export function movieDetails(m: MovieRow, extra: { watched: boolean; commentCoun
     source: m.source,
     cast: {
       directors: m.cast_json.directors ?? [],
+      directorIds: m.cast_json.directorIds ?? [],
       producers: m.cast_json.producers ?? [],
       actors: (m.cast_json.actors ?? []).map((a) => ({ ...a, photoUrl: imageUrl(a.photoUrl) })),
     },
     commentCount: extra.commentCount,
     subtitles: extra.subtitles,
+    ...(extra.personal ? { personal: extra.personal } : {}),
   };
 }
 
@@ -46,9 +49,10 @@ export interface MovieDeps {
   comments: CommentsRepo;
   library: Library;
   subtitlesFor: (movieId: string) => Promise<string[]>;
+  personal?: PersonalRepo;
 }
 
-export function movieRoutes({ movies, comments, library, subtitlesFor }: MovieDeps) {
+export function movieRoutes({ movies, comments, library, subtitlesFor, personal }: MovieDeps) {
   const r = Router();
   r.use(['/library', '/movies', '/comments'], requireAuth);
 
@@ -94,6 +98,7 @@ export function movieRoutes({ movies, comments, library, subtitlesFor }: MovieDe
         watched: await movies.isWatched(req.userId!, m.id),
         commentCount: await movies.commentCount(m.id),
         subtitles: await subtitlesFor(m.id),
+        personal: personal ? await personal.state(req.userId!, m.id) : undefined,
       }),
     );
   });

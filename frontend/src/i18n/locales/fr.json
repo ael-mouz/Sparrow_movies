@@ -3,23 +3,82 @@
     "library": "Explorer",
     "login": "Connexion",
     "logout": "Déconnexion",
-    "search": "Rechercher un film",
+    "search": "Rechercher",
     "profile": "Votre profil",
-    "rooms": "Salles"
+    "rooms": "Salles",
+    "home": "Accueil Gloam",
+    "main": "Principal",
+    "soon": "Bientôt au cinéma",
+    "soonShort": "Bientôt",
+    "watchlist": "À voir",
+    "watchlistShort": "À voir",
+    "stubs": "Tickets",
+    "year": "Votre année ciné"
   },
   "home": {
-    "title": "Votre cinéma, chaque soir.",
-    "subtitle": "Choisissez un film, prenez place dans une salle chaleureuse et regardez-le seul ou avec les amis que vous invitez.",
+    "title": "Un cinéma privé pour vous et vos amis",
+    "subtitle": "Regardez les nouveautés et les classiques gratuits depuis un fauteuil d'une salle 3D, puis envoyez un ticket pour que vos amis suivent en même temps.",
     "cta": "Créer un compte gratuit",
-    "p1": "Asseyez-vous où vous voulez",
-    "p1Text": "Regardez en plein écran, ou depuis un fauteuil d'une salle en 3D où vous pouvez regarder autour de vous.",
-    "p2": "Invitez avec un billet",
-    "p2Text": "Organisez une séance privée, envoyez le lien, et chacun choisit sa place dans la même salle.",
-    "p3": "Parlez pendant le film",
-    "p3Text": "Discutez par écrit, ou activez micro et caméra pendant que le film joue en même temps pour tous."
+    "proof": "{{now}} films à l'affiche, {{soon}} bientôt, {{free}} films complets gratuits.",
+    "card": {
+      "title": "Séance du vendredi",
+      "time": "Vendredi 21:00, place D6",
+      "1": "Sara a pris la place D7",
+      "2": "Yassine a pris la place D4",
+      "3": "Lina a rejoint l'appel"
+    },
+    "howTitle": "D'un film à une rangée pleine en trois étapes",
+    "steps": {
+      "1": {
+        "title": "Choisir un film",
+        "text": "Parcourez par humeur, voyez la bande-annonce au survol et ouvrez chaque film avec son casting, sa note et sa date."
+      },
+      "2": {
+        "title": "Envoyer un ticket",
+        "text": "Créez une salle privée et partagez un lien. Vos amis l'ouvrent et arrivent dans la même salle."
+      },
+      "3": {
+        "title": "Prendre place",
+        "text": "Chacun choisit sa place. Le film est synchronisé, avec chat, voix et réactions."
+      }
+    },
+    "demoFilm": "Night of the Living Dead",
+    "inviteHelp": "Toute personne avec le lien peut choisir une place.",
+    "featuresTitle": "Tout ce qu'il faut pour une soirée ciné",
+    "featuresLead": "Ce qui transforme une soirée à la maison en sortie.",
+    "features": {
+      "tonight": {
+        "title": "Le film du soir",
+        "text": "Un film choisi pour la soirée, sa bande-annonce déjà lancée à votre arrivée."
+      },
+      "moods": {
+        "title": "Par humeur",
+        "text": "Cocon, drôle, effrayant ou épique. Partez de votre envie, pas d'une liste de genres."
+      },
+      "previews": {
+        "title": "Bandes-annonces au survol",
+        "text": "Restez sur une affiche et sa bande-annonce se lance, sans le son, dans la carte."
+      },
+      "soon": {
+        "title": "Bientôt au cinéma",
+        "text": "Les sorties par semaine, avec un rappel qui ajoute le film à votre liste."
+      },
+      "stubs": {
+        "title": "Tickets",
+        "text": "Chaque film terminé laisse un ticket avec la date et votre place."
+      },
+      "reactions": {
+        "title": "Réactions en direct",
+        "text": "Riez, sursautez ou applaudissez, toute la salle le voit passer à l'écran."
+      }
+    },
+    "closeTitle": "Votre place est libre ce soir",
+    "closeText": "Créez un compte en une minute, choisissez un film et envoyez le premier ticket.",
+    "footerNav": "Pied de page",
+    "tmdb": "Données des films par TMDb."
   },
   "footer": {
-    "rights": "© {{year}} Sparrow"
+    "rights": "© {{year}} Gloam"
   },
   "auth": {
     "loginTitle": "Bon retour",
@@ -112,7 +171,21 @@
       "free": "À regarder en entier, gratuitement",
       "upcoming": "Prochainement",
       "popular": "Populaires cette semaine"
-    }
+    },
+    "ratingOf": "Noté {{value}} sur 10",
+    "progress": "Déjà vu",
+    "tonight": "Le film du soir",
+    "moodTitle": "Choisir une humeur",
+    "moods": {
+      "cozy": "Soirée cocon",
+      "laugh": "Envie de rire",
+      "heart": "Histoires d'amour",
+      "edge": "Sous tension",
+      "scared": "Faites-moi peur",
+      "mind": "Casse-tête",
+      "epic": "Grande aventure"
+    },
+    "continue": "Reprendre"
   },
   "movie": {
     "notFound": "Ce film n'existe pas.",
@@ -136,7 +209,18 @@
     "watchTrailer": "Voir la bande-annonce",
     "trailer": "Bande-annonce",
     "trailerOf": "Bande-annonce de {{title}}",
-    "trailerOnly": "Seule la bande-annonce est disponible ici. Le film complet n'est pas librement diffusable."
+    "trailerOnly": "Seule la bande-annonce est disponible ici. Le film complet n'est pas librement diffusable.",
+    "yourRating": "Votre note",
+    "stars_one": "{{count}} étoile",
+    "stars_other": "{{count}} étoiles",
+    "outOn": "Sortie le",
+    "released": "Sorti le",
+    "community": "Noté {{average}} par {{count}} spectateurs Gloam",
+    "resume": "Reprendre à {{time}}",
+    "rateTitle": "Noter ce film",
+    "youGave_one": "Vous lui avez donné {{count}} étoile.",
+    "youGave_other": "Vous lui avez donné {{count}} étoiles.",
+    "rateHelp": "Touchez une étoile pour le noter après l'avoir vu."
   },
   "player": {
     "preparing": "Démarrage du projecteur…",
@@ -161,7 +245,19 @@
     "subtitles": "Sous-titres",
     "off": "Non",
     "fullscreen": "Plein écran",
-    "exitFullscreen": "Quitter le plein écran"
+    "exitFullscreen": "Quitter le plein écran",
+    "upNext": "À suivre",
+    "watchNext": "Regarder",
+    "keepWatching": "Continuer",
+    "pip": "Image dans l'image",
+    "settings": "Réglages du lecteur",
+    "subtitleSize": "Taille des sous-titres",
+    "size": {
+      "s": "Petite",
+      "m": "Moyenne",
+      "l": "Grande"
+    },
+    "ambient": "Lumière d'ambiance"
   },
   "apiClients": {
     "title": "Accès API",
@@ -235,7 +331,20 @@
     "legendTaken": "Prise",
     "legendFree": "Libre",
     "panels": "Panneaux de la salle",
-    "hostBadge": "hôte"
+    "hostBadge": "hôte",
+    "copyInvite": "Copier le lien d'invitation",
+    "startsIn": "Le film commence dans",
+    "reactions": "Réactions",
+    "react": {
+      "laugh": "Rire",
+      "love": "J'adore",
+      "wow": "Waouh",
+      "scared": "Peur",
+      "sad": "Triste",
+      "clap": "Applaudir"
+    },
+    "chatResting": "Le chat se repose pendant le film.",
+    "showChat": "Afficher le chat"
   },
   "join": {
     "title": "Vous êtes invité",
@@ -249,6 +358,63 @@
   },
   "notFound": {
     "title": "Cette séance n'existe pas.",
-    "back": "Retour à Sparrow"
+    "back": "Retour à Gloam"
+  },
+  "palette": {
+    "label": "Rechercher films, salles et pages",
+    "placeholder": "Un film, une salle ou une page",
+    "searching": "Recherche…",
+    "empty": "Aucun résultat. Essayez un titre ou un acteur."
+  },
+  "watchlist": {
+    "add": "Ajouter à ma liste",
+    "inList": "Dans votre liste",
+    "remind": "Me prévenir",
+    "reminding": "Rappel activé",
+    "title": "Votre liste",
+    "empty": "Rien pour l'instant. Ajoutez les films à voir plus tard, ils vous attendent ici.",
+    "find": "Parcourir les films",
+    "later": "Sortie à venir"
+  },
+  "people": {
+    "notFound": "Personne introuvable.",
+    "born": "Né·e le {{date}}",
+    "in": "à {{place}}",
+    "died": "Décédé·e le {{date}}",
+    "films_one": "{{count}} film",
+    "films_other": "{{count}} films"
+  },
+  "soon": {
+    "title": "Bientôt au cinéma",
+    "lead": "Les nouveaux films par semaine de sortie. Demandez un rappel et on l'ajoute à votre liste.",
+    "empty": "Pas encore de dates de sortie.",
+    "week": "Semaine du {{date}}"
+  },
+  "stubs": {
+    "title": "Tickets",
+    "lead_one": "{{count}} film vu jusqu'au bout.",
+    "lead_other": "{{count}} films vus jusqu'au bout.",
+    "empty": "Vos tickets apparaissent ici quand vous finissez un film.",
+    "find": "Trouver un film",
+    "admit": "Entrée",
+    "date": "Date",
+    "seat": "Place",
+    "no": "N°",
+    "with": "Dans {{room}}"
+  },
+  "year": {
+    "title": "Votre année {{year}} au cinéma",
+    "pick": "Choisir une année",
+    "films": "Films terminés",
+    "hours": "Heures de film",
+    "together": "Vus entre amis",
+    "seat": "Place préférée",
+    "byMonth": "Films par mois",
+    "chartLabel": "Films terminés chaque mois",
+    "genres": "Genres préférés",
+    "none": "Aucun film terminé cette année.",
+    "filmCount_one": "{{count}} film",
+    "filmCount_other": "{{count}} films",
+    "ratings": "Vous avez noté {{count}} films, {{average}} étoiles en moyenne."
   }
 }

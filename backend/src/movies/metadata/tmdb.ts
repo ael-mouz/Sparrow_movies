@@ -37,8 +37,8 @@ const detailsSchema = z.object({
   genres: z.array(z.object({ name: z.string() })).default([]),
   credits: z
     .object({
-      cast: z.array(z.object({ name: z.string(), character: z.string().nullish(), profile_path: z.string().nullish() })).default([]),
-      crew: z.array(z.object({ name: z.string(), job: z.string() })).default([]),
+      cast: z.array(z.object({ id: z.number(), name: z.string(), character: z.string().nullish(), profile_path: z.string().nullish() })).default([]),
+      crew: z.array(z.object({ id: z.number(), name: z.string(), job: z.string() })).default([]),
     })
     .optional(),
   videos: z
@@ -62,8 +62,58 @@ export interface Enrichment {
   genres: string[];
   cast: {
     directors: string[];
+    /** TMDb person ids of the directors, in the same order */
+    directorIds?: number[];
     producers: string[];
-    actors: { name: string; character: string | null; photoUrl: string | null }[];
+    actors: { name: string; character: string | null; photoUrl: string | null; personId?: number }[];
+  };
+}
+
+const personSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  biography: z.string().nullish(),
+  birthday: z.string().nullish(),
+  deathday: z.string().nullish(),
+  place_of_birth: z.string().nullish(),
+  profile_path: z.string().nullish(),
+  known_for_department: z.string().nullish(),
+  movie_credits: z
+    .object({
+      cast: z.array(z.unknown()).default([]),
+      crew: z.array(z.unknown()).default([]),
+    })
+    .optional(),
+});
+const creditItem = listItem.extend({ character: z.string().nullish(), job: z.string().nullish(), vote_count: z.number().default(0) });
+
+export interface Person {
+  tmdbId: number;
+  name: string;
+  biography: string | null;
+  birthday: string | null;
+  deathday: string | null;
+  placeOfBirth: string | null;
+  photoUrl: string | null;
+  knownFor: string | null;
+  /** films they acted in or directed, newest first */
+  films: (SourceMovie & { role: string | null })[];
+}
+
+function toSource(m: z.infer<typeof listItem>, names: Map<number, string>): SourceMovie {
+  const releaseDate = isoDate(m.release_date);
+  return {
+    source: 'tmdb',
+    sourceId: String(m.id),
+    tmdbId: m.id,
+    title: m.title,
+    year: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
+    releaseDate,
+    summary: m.overview || null,
+    coverUrl: m.poster_path ? `${IMG}/w500${m.poster_path}` : null,
+    genres: m.genre_ids.flatMap((id) => names.get(id) ?? []).slice(0, 5),
+    torrentUrl: null,
+    popularity: Math.round(m.popularity * 100),
   };
 }
 
@@ -104,22 +154,33 @@ export class Tmdb {
       .parse(body)
       .results.map((r) => listItem.safeParse(r))
       .flatMap((p) => (p.success && !p.data.adult ? [p.data] : []))
-      .map((m) => {
-        const releaseDate = isoDate(m.release_date);
-        return {
-          source: 'tmdb',
-          sourceId: String(m.id),
-          tmdbId: m.id,
-          title: m.title,
-          year: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
-          releaseDate,
-          summary: m.overview || null,
-          coverUrl: m.poster_path ? `${IMG}/w500${m.poster_path}` : null,
-          genres: m.genre_ids.flatMap((id) => names.get(id) ?? []).slice(0, 5),
-          torrentUrl: null,
-          popularity: Math.round(m.popularity * 100),
-        };
-      });
+      .map((m) => toSource(m, names));
+  }
+
+  /** A person with the films they acted in or directed (each also a catalog entry). */
+  async person(id: number): Promise<Person> {
+    const [body, names] = await Promise.all([this.get(`/person/${id}`, { append_to_response: 'movie_credits' }), this.genres()]);
+    const p = personSchema.parse(body);
+    const seen = new Set<number>();
+    const credits = [
+      ...(p.movie_credits?.crew ?? []).map((c) => creditItem.safeParse(c)).flatMap((r) => (r.success && r.data.job === 'Director' ? [{ ...r.data, role: 'Director' }] : [])),
+      ...(p.movie_credits?.cast ?? []).map((c) => creditItem.safeParse(c)).flatMap((r) => (r.success ? [{ ...r.data, role: r.data.character || null }] : [])),
+    ].filter((c) => !c.adult && c.vote_count + c.popularity > 2 && !seen.has(c.id) && seen.add(c.id));
+    const films = credits
+      .map((c) => ({ ...toSource(c, names), role: c.role }))
+      .sort((a, b) => (b.releaseDate ?? '0').localeCompare(a.releaseDate ?? '0'))
+      .slice(0, 60);
+    return {
+      tmdbId: p.id,
+      name: p.name,
+      biography: p.biography || null,
+      birthday: isoDate(p.birthday),
+      deathday: isoDate(p.deathday),
+      placeOfBirth: p.place_of_birth ?? null,
+      photoUrl: p.profile_path ? `${IMG}/w500${p.profile_path}` : null,
+      knownFor: p.known_for_department ?? null,
+      films,
+    };
   }
 
   list(list: TmdbList, page: number) {
@@ -157,9 +218,11 @@ export class Tmdb {
       genres: d.genres.map((g) => g.name),
       cast: {
         directors: crew.filter((c) => c.job === 'Director').map((c) => c.name).slice(0, 3),
+        directorIds: crew.filter((c) => c.job === 'Director').map((c) => c.id).slice(0, 3),
         producers: crew.filter((c) => c.job === 'Producer').map((c) => c.name).slice(0, 5),
         actors: (d.credits?.cast ?? []).slice(0, 12).map((c) => ({
           name: c.name,
+          personId: c.id,
           character: c.character ?? null,
           photoUrl: c.profile_path ? `${IMG}/w185${c.profile_path}` : null,
         })),

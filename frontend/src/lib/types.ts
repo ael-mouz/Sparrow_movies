@@ -10,6 +10,51 @@ export interface MovieCard {
   /** plays in full; otherwise only its trailer */
   playable: boolean;
   hasTrailer: boolean;
+  trailerKey: string | null;
+  /** on lists that carry it: calendar, watchlist, people */
+  releaseDate?: string | null;
+  progress?: { position: number; duration: number };
+  remind?: boolean;
+  role?: string | null;
+}
+
+export interface Personal {
+  inWatchlist: boolean;
+  remind: boolean;
+  myRating: number | null;
+  progress: { position: number; duration: number } | null;
+  community: { average: number | null; count: number };
+}
+
+export interface Person {
+  id: number;
+  name: string;
+  biography: string | null;
+  birthday: string | null;
+  deathday: string | null;
+  placeOfBirth: string | null;
+  photoUrl: string | null;
+  knownFor: string | null;
+  films: MovieCard[];
+}
+
+export interface Stub {
+  movie: MovieCard;
+  watchedAt: string;
+  seat: string | null;
+  room: string | null;
+  finished: boolean;
+}
+
+export interface YearInFilm {
+  year: number;
+  films: number;
+  hours: number;
+  together: number;
+  topGenres: { genre: string; count: number }[];
+  months: number[];
+  favouriteSeat: string | null;
+  ratings: { count: number; average: number | null };
 }
 
 export interface MovieDetails extends MovieCard {
@@ -17,13 +62,14 @@ export interface MovieDetails extends MovieCard {
   runtimeMin: number | null;
   language: string | null;
   imdbId: string | null;
-  trailerKey: string | null;
   releaseDate: string | null;
   source: string;
+  personal?: Personal;
   cast: {
     directors: string[];
+    directorIds: number[];
     producers: string[];
-    actors: { name: string; character: string | null; photoUrl: string | null }[];
+    actors: { name: string; character: string | null; photoUrl: string | null; personId?: number }[];
   };
   commentCount: number;
   subtitles: string[];
