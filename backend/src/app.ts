@@ -17,6 +17,9 @@ import { movieRoutes } from './movies/routes.js';
 import { ArchiveSource } from './movies/sources/archive.js';
 import { LegitTorrentsSource } from './movies/sources/legittorrents.js';
 import type { MovieSource } from './movies/sources/types.js';
+import { DownloadManager } from './stream/manager.js';
+import { openSubtitles } from './stream/opensubtitles.js';
+import { streamRoutes } from './stream/routes.js';
 import { UsersRepo } from './users/repo.js';
 import { multerErrors, userRoutes } from './users/routes.js';
 
@@ -26,9 +29,12 @@ export interface AppDeps {
   mailer: Mailer;
   /** defaults to archive.org + LegitTorrents; tests pass fakes */
   sources?: MovieSource[];
+  /** hosts .torrent files may come from; defaults to the real sources */
+  torrentHosts?: string[];
+  noTrackers?: boolean;
 }
 
-export function createApp({ env, db, mailer, sources }: AppDeps) {
+export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers }: AppDeps) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -45,6 +51,18 @@ export function createApp({ env, db, mailer, sources }: AppDeps) {
     sources ?? [new ArchiveSource(), new LegitTorrentsSource()],
     env.TMDB_API_KEY ? new Tmdb(env.TMDB_API_KEY) : null,
   );
+  const downloads = new DownloadManager(db, {
+    storageDir: env.STORAGE_DIR,
+    allowedTorrentHosts: torrentHosts ?? ['archive.org', 'legittorrents.info'],
+    noTrackers,
+  });
+  const stream = streamRoutes({
+    movies,
+    users,
+    downloads,
+    fetchSubtitles: env.OPENSUBTITLES_API_KEY ? openSubtitles(env.OPENSUBTITLES_API_KEY, downloads) : undefined,
+  });
+  app.use(stream.internal);
 
   app.get('/api/health', async (_req, res) => {
     let database = 'up';
@@ -59,9 +77,10 @@ export function createApp({ env, db, mailer, sources }: AppDeps) {
   app.use('/api', sameOrigin(env.PUBLIC_URL), sessions.load);
   app.use('/api/auth', authRoutes({ env, db, users, sessions, mailer }), oauthRoutes({ env, users, sessions }));
   app.use('/api', userRoutes({ users, sessions, storageDir: env.STORAGE_DIR }), multerErrors);
-  app.use('/api', movieRoutes({ movies, comments, library, subtitlesFor: async () => [] }));
+  app.use('/api', movieRoutes({ movies, comments, library, subtitlesFor: (id) => downloads.subtitleLanguages(id) }));
+  app.use('/api', stream.api);
 
   app.use(notFound);
   app.use(errorHandler);
-  return { app, library };
+  return { app, library, downloads, setPort: stream.setPort };
 }

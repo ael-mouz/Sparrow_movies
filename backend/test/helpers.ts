@@ -13,7 +13,7 @@ export const TEST_DB = process.env.TEST_DATABASE_URL;
 export const ORIGIN = 'http://localhost:5173';
 
 /** A fresh app on its own Postgres schema, so test files never see each other's rows. */
-export async function testApp(extraEnv: Record<string, string> = {}, sources: MovieSource[] = []) {
+export async function testApp(extraEnv: Record<string, string> = {}, sources: MovieSource[] = [], torrentHosts: string[] = []) {
   if (!TEST_DB) throw new Error('TEST_DATABASE_URL is not set');
   const schema = `test_${Math.random().toString(36).slice(2, 10)}`;
   const admin = new pg.Pool({ connectionString: TEST_DB, max: 1 });
@@ -23,14 +23,17 @@ export async function testApp(extraEnv: Record<string, string> = {}, sources: Mo
   const storage = await mkdtemp(path.join(os.tmpdir(), 'hypertube-'));
   const env = loadEnv({ ...process.env, PUBLIC_URL: ORIGIN, STORAGE_DIR: storage, ...extraEnv });
   const mailer = memoryMailer();
-  const { app, library } = createApp({ env, db, mailer, sources });
+  const { app, library, downloads, setPort } = createApp({ env, db, mailer, sources, torrentHosts, noTrackers: true });
   return {
     app,
     library,
+    downloads,
+    setPort,
     db,
     mailer,
     env,
     async close() {
+      await downloads.stopAll();
       await db.end();
       await admin.query(`DROP SCHEMA ${schema} CASCADE`);
       await admin.end();
