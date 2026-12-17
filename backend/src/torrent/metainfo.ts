@@ -95,6 +95,11 @@ export function parseTorrent(buf: Buffer): Metainfo {
 export const VIDEO_EXT = /\.(mp4|m4v|webm|mkv|avi|mov|ogv|ogg|mpe?g|wmv|flv)$/i;
 
 /** The file to play: the largest video in the torrent. */
+/**
+ * The film itself. A file browsers play as is (mp4, m4v, webm) wins over a bigger one that would
+ * need transcoding: archive.org items carry both, and their originals are often several GB.
+ */
 export function mainVideo(meta: Metainfo): TorrentFile | undefined {
-  return meta.files.filter((f) => VIDEO_EXT.test(f.path)).sort((a, b) => b.length - a.length)[0];
+  const videos = meta.files.filter((f) => VIDEO_EXT.test(f.path)).sort((a, b) => b.length - a.length);
+  return videos.find((f) => /\.(mp4|m4v|webm)$/i.test(f.path)) ?? videos[0];
 }

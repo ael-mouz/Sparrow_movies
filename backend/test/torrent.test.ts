@@ -51,6 +51,15 @@ describe('metainfo', () => {
     expect(mainVideo(meta)?.path).toMatch(/film\.mkv$/);
   });
 
+  it('prefers the copy browsers play over a bigger original', () => {
+    const { torrent } = makeTorrent('item', [
+      { path: ['original.mpeg'], data: randomBytes(30_000) },
+      { path: ['film_512kb.mp4'], data: randomBytes(8_000) },
+      { path: ['film.ogv'], data: randomBytes(9_000) },
+    ], 16384);
+    expect(mainVideo(parseTorrent(torrent))?.path).toBe('item/film_512kb.mp4');
+  });
+
   it('refuses paths that escape the download folder', () => {
     const { torrent } = makeTorrent('ok', [{ path: ['..', '..', 'etc', 'passwd'], data: Buffer.from('x') }], 16384);
     expect(() => parseTorrent(torrent)).toThrow(/unsafe/);
