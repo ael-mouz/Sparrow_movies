@@ -51,29 +51,56 @@ export function configuredProviders(env: Env): string[] {
   return list;
 }
 
+type ProfileEmail = { value: string; verified?: boolean; primary?: boolean };
+
+/**
+ * The email the provider vouches for. GitHub says which addresses are verified, so only those
+ * count, primary first; 42 only gives the school address, which 42 itself checked.
+ */
+export function verifiedEmail(provider: string, profile: Profile): string | undefined {
+  const emails = (profile.emails ?? []) as ProfileEmail[];
+  if (provider === 'github') {
+    const ok = emails.filter((e) => e.value && e.verified === true);
+    return (ok.find((e) => e.primary) ?? ok[0])?.value?.toLowerCase();
+  }
+  return emails.find((e) => e.value)?.value?.toLowerCase();
+}
+
+/**
+ * Finds the account for a provider sign-in, links it to the account that already uses the same
+ * verified email, or creates one. Linking clears that account's password and signs out its other
+ * sessions, so nobody who registered someone else's address earlier keeps a way in; the owner
+ * can set a new password from the profile page.
+ */
+export async function resolveOAuthUser(users: UsersRepo, provider: string, profile: Profile): Promise<UserRow> {
+  const existing = await users.findByIdentity(provider, profile.id);
+  if (existing) return existing;
+  const email = verifiedEmail(provider, profile);
+  if (!email) throw new OAuthError('no_email');
+  const owner = await users.byEmail(email);
+  if (owner) {
+    await users.linkIdentity(owner.id, provider, profile.id);
+    return owner.password_hash ? users.update(owner.id, { passwordHash: null }) : owner;
+  }
+  const [first, ...rest] = (profile.displayName || profile.username || 'Movie Fan').trim().split(/\s+/);
+  const user = await users.create({
+    email,
+    username: await users.freeUsername(profile.username ?? email.split('@')[0] ?? 'user'),
+    firstName: (profile.name?.givenName || first || 'Movie').slice(0, 50),
+    lastName: (profile.name?.familyName || rest.join(' ') || 'Fan').slice(0, 50),
+    passwordHash: null,
+  });
+  await users.linkIdentity(user.id, provider, profile.id);
+  return user;
+}
+
 export function oauthRoutes({ env, users, sessions }: OAuthDeps) {
   const r = Router();
   const authenticator = new passport.Passport();
   const secure = env.NODE_ENV === 'production';
   const callbackBase = `${env.PUBLIC_URL}/api/auth/oauth`;
 
-  async function findOrCreate(provider: string, profile: Profile): Promise<UserRow> {
-    const existing = await users.findByIdentity(provider, profile.id);
-    if (existing) return existing;
-    const email = profile.emails?.find((e) => e.value)?.value;
-    if (!email) throw new OAuthError('no_email');
-    if (await users.byEmail(email)) throw new OAuthError('email_taken');
-    const [first, ...rest] = (profile.displayName || profile.username || 'Movie Fan').trim().split(/\s+/);
-    const user = await users.create({
-      email,
-      username: await users.freeUsername(profile.username ?? email.split('@')[0] ?? 'user'),
-      firstName: (profile.name?.givenName || first || 'Movie').slice(0, 50),
-      lastName: (profile.name?.familyName || rest.join(' ') || 'Fan').slice(0, 50),
-      passwordHash: null,
-    });
-    await users.linkIdentity(user.id, provider, profile.id);
-    return user;
-  }
+  const findOrCreate = (provider: string, profile: Profile) => resolveOAuthUser(users, provider, profile);
 
   const verify =
     (provider: string) =>
@@ -109,6 +136,7 @@ export function oauthRoutes({ env, users, sessions }: OAuthDeps) {
           clientSecret: env.GITHUB_CLIENT_SECRET,
           callbackURL: `${callbackBase}/github/callback`,
           scope: ['read:user', 'user:email'],
+          allRawEmails: true,
           store,
         } as GitHubOptions,
         verify('github'),

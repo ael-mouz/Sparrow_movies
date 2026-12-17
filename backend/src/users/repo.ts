@@ -28,7 +28,7 @@ export type UserUpdate = Partial<{
   firstName: string;
   lastName: string;
   language: string;
-  passwordHash: string;
+  passwordHash: string | null;
   avatarPath: string | null;
 }>;
 
