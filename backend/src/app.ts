@@ -24,7 +24,8 @@ import { movieRoutes } from './movies/routes.js';
 import { PersonalRepo } from './movies/personal.js';
 import { personalRoutes } from './movies/personalRoutes.js';
 import { ArchiveSource } from './movies/sources/archive.js';
-import { LegitTorrentsSource } from './movies/sources/legittorrents.js';
+import { BlenderSource } from './movies/sources/blender.js';
+import { PublicDomainTorrentsSource } from './movies/sources/publicdomaintorrents.js';
 import type { MovieSource } from './movies/sources/types.js';
 import { DownloadManager } from './stream/manager.js';
 import { openSubtitles } from './stream/opensubtitles.js';
@@ -39,7 +40,7 @@ export interface AppDeps {
   env: Env;
   db: pg.Pool;
   mailer: Mailer;
-  /** defaults to archive.org + LegitTorrents; tests pass fakes */
+  /** defaults to archive.org, the Blender open films and Public Domain Torrents; tests pass fakes */
   sources?: MovieSource[];
   /** hosts .torrent files may come from; defaults to the real sources */
   torrentHosts?: string[];
@@ -70,14 +71,16 @@ export function createApp({ env, db, mailer, sources, torrentHosts, noTrackers, 
   const tmdb = env.TMDB_API_KEY ? new Tmdb(env.TMDB_API_KEY) : null;
   const library = new Library(
     movies,
-    sources ?? [new ArchiveSource(), new LegitTorrentsSource(), ...(tmdb ? [new TmdbSource(tmdb)] : [])],
+    sources ?? [new ArchiveSource(), new BlenderSource(), new PublicDomainTorrentsSource(), ...(tmdb ? [new TmdbSource(tmdb)] : [])],
     tmdb,
   );
   const downloads = new DownloadManager(db, {
     storageDir: env.STORAGE_DIR,
     allowedTorrentHosts: torrentHosts ?? [
       'archive.org',
-      'legittorrents.info',
+      'webtorrent.io',
+      'publicdomaintorrents.com',
+      'publicdomaintorrents.info',
       ...(env.NODE_ENV !== 'production' && env.DEV_TORRENT_HOSTS ? env.DEV_TORRENT_HOSTS.split(',').map((h) => h.trim()) : []),
     ],
     noTrackers,

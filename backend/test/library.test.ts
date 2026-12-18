@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Tmdb } from '../src/movies/metadata/tmdb.js';
 import { MoviesRepo } from '../src/movies/repo.js';
 import { luceneEscape, toSourceMovie } from '../src/movies/sources/archive.js';
-import { parseList } from '../src/movies/sources/legittorrents.js';
+import { BlenderSource } from '../src/movies/sources/blender.js';
+import { parseCategory, parseMovie } from '../src/movies/sources/publicdomaintorrents.js';
 import { cleanTitle, splitTitleYear, type MovieSource, type SourceMovie } from '../src/movies/sources/types.js';
 import { browser, newUser, TEST_DB, testApp } from './helpers.js';
 
@@ -84,19 +85,39 @@ describe('source parsers', () => {
     expect(splitTitleYear('Sintel')).toEqual({ title: 'Sintel', year: null });
   });
 
-  it('reads a LegitTorrents list page (sample markup, not yet checked against the live site)', () => {
-    const id = 'a'.repeat(40);
-    const html = `<table><tr><td><a href="index.php?page=torrent-details&amp;id=${id}">Sintel (2010) &amp; extras</a></td>
-      <td><a href="download.php?id=${id}&amp;f=Sintel.torrent">dl</a></td><td>42</td><td>3</td></tr></table>`;
-    expect(parseList(html)).toEqual([
-      expect.objectContaining({
-        sourceId: id,
-        title: 'Sintel',
-        year: 2010,
-        popularity: 42,
-        torrentUrl: `http://www.legittorrents.info/download.php?id=${id}&f=Sintel.torrent`,
-      }),
+  it('reads the Public Domain Torrents title list', () => {
+    const html = `<ul><li><a href="nshowmovie.html?movieid=836">A Bucket of Blood</a> <img src="ipod.jpg"></li>
+      <li><a href="https://www.publicdomaintorrents.info/nshowmovie.html?movieid=374">Abilene Town</a></li>
+      <li><a href="nshowmovie.html?movieid=836">A Bucket of Blood</a></li></ul>`;
+    expect(parseCategory(html)).toEqual([
+      { id: '836', title: 'A Bucket of Blood' },
+      { id: '374', title: 'Abilene Town' },
     ]);
+  });
+
+  it('reads a Public Domain Torrents film page and prefers its MP4 torrent', () => {
+    const bt = 'http://www.publicdomaintorrents.com/bt/btdownload.php?type=torrent&amp;file=';
+    const html = `<img src="yellow-star.gif"><img src="yellow-star.gif"><img src="grabs/abucketofbloodgrab.JPG">
+      <a href="${bt}A_Bucket_of_Blood.avi.torrent">AVI</a><a href="${bt}A_Bucket_of_Blood.mp4.torrent">iPod</a>
+      <a href="${bt}A_Bucket_of_Blood_PSP.MP4.torrent">PSP</a>`;
+    expect(parseMovie(html, { id: '836', title: 'A Bucket of Blood' })).toEqual(
+      expect.objectContaining({
+        source: 'publicdomaintorrents',
+        sourceId: '836',
+        title: 'A Bucket of Blood',
+        popularity: 2,
+        coverUrl: 'https://www.publicdomaintorrents.info/grabs/abucketofbloodgrab.JPG',
+        torrentUrl: 'http://www.publicdomaintorrents.com/bt/btdownload.php?type=torrent&file=A_Bucket_of_Blood_PSP.MP4.torrent',
+      }),
+    );
+    expect(parseMovie('<p>no torrent here</p>', { id: '1', title: 'X' })).toBeNull();
+  });
+
+  it('lists the Blender open films and finds them by title', async () => {
+    const blender = new BlenderSource();
+    expect((await blender.popular(1)).map((f) => f.title)).toContain('Sintel');
+    expect(await blender.popular(2)).toEqual([]);
+    expect((await blender.search('tears steel', 1)).map((f) => f.torrentUrl)).toEqual(['https://webtorrent.io/torrents/tears-of-steel.torrent']);
   });
 });
 

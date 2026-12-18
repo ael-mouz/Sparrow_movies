@@ -23,7 +23,7 @@ Browse new releases and free classics, stream full films straight from BitTorren
 
 | | |
 |---|---|
-| **Stream full films** | Public-domain and Creative Commons films from archive.org play while they download, through a BitTorrent client written from scratch for this project. ffmpeg turns mkv and avi into a stream the browser can play. |
+| **Stream full films** | Public-domain and Creative Commons films from archive.org, Public Domain Torrents and the Blender studio play while they download, through a BitTorrent client written from scratch for this project. ffmpeg turns mkv and avi into a stream the browser can play. |
 | **Watch together** | Host a room, share one invite link, and everyone picks a seat on a live seat map. Playback stays in sync, with chat, live reactions, and voice and video calls over WebRTC. |
 | **A 3D hall** | Switch the player from the flat screen to a three.js cinema and watch from your own seat. |
 | **Find a film fast** | Moods, a Top 10, rows of new releases, fuzzy search on <kbd>Ctrl</kbd> <kbd>K</kbd>, and trailers that play when you rest on a poster. |
@@ -70,7 +70,7 @@ flowchart LR
   V --> A
   A --> P[(PostgreSQL<br/>Neon)]
   A --> T[Own BitTorrent client<br/>trackers + peer wire]
-  T --> S[archive.org swarm]
+  T --> S[archive.org, Public Domain Torrents<br/>and Blender film swarms]
   A --> F[ffmpeg<br/>remux / transcode]
   A --> M[TMDb · OMDb · OpenSubtitles]
   B <-->|WebRTC calls| B2[Friends' browsers]
@@ -143,7 +143,7 @@ docs/       architecture plan, API reference, screenshots
 
 ## Legal sources only
 
-Full films come only from sources that may share them: public-domain and Creative Commons films on archive.org. Recent releases show their TMDb details and official trailers, never the film itself.
+Full films come only from sources that may share them: public-domain and Creative Commons films on archive.org, the public-domain catalog of [Public Domain Torrents](https://www.publicdomaintorrents.info), and the Blender studio's open films (Sintel, Big Buck Bunny, Tears of Steel, Cosmos Laundromat) through the torrents [WebTorrent hosts](https://webtorrent.io/free-torrents). Recent releases show their TMDb details and official trailers, never the film itself.
 
 ## Background
 

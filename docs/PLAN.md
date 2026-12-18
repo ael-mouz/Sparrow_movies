@@ -24,7 +24,7 @@ with their full git history:
 | Torrent | **our own** BitTorrent client: bencode, HTTP/UDP trackers, peer wire protocol, sequential piece picking | webtorrent/peerflix/pulsar are banned |
 | Video | ffmpeg (spawned, non-blocking) remuxes/transcodes mkv/avi to fragmented mp4/webm on the fly; HTTP range streaming | subject III.3 |
 | Subtitles | OpenSubtitles REST API (free key) + `.srt` files shipped inside archive.org items, served as WebVTT | subject III.3 |
-| Sources | archive.org (Feature Films collection, torrents at `/download/<id>/<id>_archive.torrent`) + legittorrents.info | legal sources, at least two |
+| Sources | archive.org (Feature Films collection, torrents at `/download/<id>/<id>_archive.torrent`) + publicdomaintorrents.info + the Blender open films (webtorrent.io torrents) | legal sources, at least two |
 | Metadata | TMDb (free key), OMDb fallback | ratings, cast, posters |
 | Realtime | Socket.IO for rooms, seats, chat, playback sync; WebRTC mesh for voice/video calls (Socket.IO as signaling, public STUN) | private watch rooms |
 | Jobs | in-process scheduler: delete movies unwatched for 30 days | subject III.3 |
@@ -56,7 +56,7 @@ docker-compose.yml
 
 0. **Monorepo** — merge the repos, move to Vite + TS, backend skeleton, Postgres migrations, docker compose, CI (lint, type check, tests).
 1. **Accounts** — register / login / logout, 42 + GitHub OAuth, reset password mail, preferred language, profile edit, avatar upload, public profiles.
-2. **Library** — search across archive.org + legittorrents, popular list when no search, thumbnails (name, year, rating, cover, watched badge), infinite scroll, sort and filter, movie page with cast and comments.
+2. **Library** — search across archive.org, Public Domain Torrents and the Blender films, popular list when no search, thumbnails (name, year, rating, cover, watched badge), infinite scroll, sort and filter, movie page with cast and comments.
 3. **Streaming** — own torrent client, stream while downloading, ffmpeg for mkv, subtitles, 30-day cleanup.
 4. **Public API** — OAuth2 token endpoint and every route in III.4 with correct status codes, plus docs that show it is RESTful.
 5. **Cinema UI** — cinema-themed design (from the Figma draft), lobby → hall → screen flow, 2D/3D toggle.

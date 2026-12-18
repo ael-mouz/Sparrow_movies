@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Router } from 'express';
 import sharp from 'sharp';
 
-const ALLOWED_HOSTS = ['archive.org', 'image.tmdb.org'];
+const ALLOWED_HOSTS = ['archive.org', 'image.tmdb.org', 'publicdomaintorrents.info'];
 const MAX_BYTES = 8 * 1024 * 1024;
 const PLACEHOLDER = Buffer.from(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 3"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c221a"/><stop offset="1" stop-color="#15100c"/></linearGradient></defs><rect width="2" height="3" fill="url(#g)"/></svg>`,
