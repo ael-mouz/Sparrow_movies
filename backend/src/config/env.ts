@@ -11,6 +11,11 @@ const schema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   /** Where the browser app lives (used for redirects and links in mails). */
   PUBLIC_URL: z.url().default('http://localhost:5173'),
+  /**
+   * Origin the 42 and GitHub apps send people back to, when it is not PUBLIC_URL
+   * (an older address that now redirects to PUBLIC_URL, so the apps need no change).
+   */
+  OAUTH_CALLBACK_URL: z.url().optional(),
   DATABASE_URL: z.string().default('postgres://gloam:gloam@localhost:5432/gloam'),
   SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters'),
   STORAGE_DIR: z.string().default(path.resolve('storage')),

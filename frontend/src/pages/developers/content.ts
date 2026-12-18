@@ -54,7 +54,7 @@ export const GROUPS: Group[] = [
   "available_subtitles": ["en", "fr"],
   "number_of_comments": 3,
   "summary": "A vampire leaves his castle for the port of Wisborg.",
-  "cover_url": "https://spd-movies.vercel.app/api/img/…",
+  "cover_url": "https://gloam-cinema.vercel.app/api/img/…",
   "genres": ["Horror", "Fantasy"],
   "_links": { "self": { "href": "/api/v1/movies/0b9c…" }, "comments": { "href": "/api/v1/movies/0b9c…/comments" } }
 }`,
@@ -134,7 +134,7 @@ export const GROUPS: Group[] = [
         response: `{
   "id": "a41d…",
   "username": "ada",
-  "profile_picture_url": "https://spd-movies.vercel.app/api/avatars/a41d….webp",
+  "profile_picture_url": "https://gloam-cinema.vercel.app/api/avatars/a41d….webp",
   "_links": { "self": { "href": "/api/v1/users/a41d…" } }
 }`,
       },

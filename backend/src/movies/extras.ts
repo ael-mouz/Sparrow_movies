@@ -9,7 +9,7 @@ import type { MovieRow, MoviesRepo } from './repo.js';
  * Tomatoes and Metacritic scores and awards (when an OMDB_API_KEY is set); Wikipedia's summary.
  */
 const FRESH_MS = 7 * 24 * 60 * 60_000;
-const UA = 'Gloam/0.2 (film catalog; https://spd-movies.vercel.app)';
+const UA = 'Gloam/0.2 (film catalog; https://gloam-cinema.vercel.app)';
 
 const omdbSchema = z.object({
   Response: z.string(),

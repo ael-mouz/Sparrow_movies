@@ -7,7 +7,7 @@
 **A private cinema for you and your friends.**
 Browse new releases and free classics, stream full films straight from BitTorrent, and send a ticket so friends take their seats in the same hall, in sync.
 
-[Open Gloam](https://spd-movies.vercel.app) · [API docs](https://spd-movies.vercel.app/developers) · [Architecture](docs/PLAN.md)
+[Open Gloam](https://gloam-cinema.vercel.app) · [API docs](https://gloam-cinema.vercel.app/developers) · [Architecture](docs/PLAN.md)
 
 [![CI](https://github.com/ael-mouz/gloam/actions/workflows/ci.yml/badge.svg)](https://github.com/ael-mouz/gloam/actions/workflows/ci.yml)
 ![React 19](https://img.shields.io/badge/React-19-20232a?logo=react)
@@ -30,7 +30,7 @@ Browse new releases and free classics, stream full films straight from BitTorren
 | **Rich film pages** | Cast, stills, trailers and clips from TMDb, IMDb and Rotten Tomatoes ratings from OMDb, and subtitles from OpenSubtitles. |
 | **Your cinema history** | A watchlist, release reminders, a ticket stub for every film you finish, and a year in review. |
 | **Accounts** | Email and password, or one click with 42 or GitHub. Password reset by email. English and French. |
-| **Public API** | OAuth2 client credentials, documented on its own [developers page](https://spd-movies.vercel.app/developers). |
+| **Public API** | OAuth2 client credentials, documented on its own [developers page](https://gloam-cinema.vercel.app/developers). |
 
 ## Screens
 
@@ -122,6 +122,7 @@ Every key is listed, without values, in [`.env.example`](.env.example).
 | `SESSION_SECRET` | Signs the session cookie (`openssl rand -hex 32`) |
 | `FORTYTWO_CLIENT_ID`, `FORTYTWO_CLIENT_SECRET` | Sign in with 42 |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Sign in with GitHub |
+| `PUBLIC_URL`, `OAUTH_CALLBACK_URL` | Address of the web app; optional older address the sign-in apps still call back to |
 | `SMTP_*`, `MAIL_FROM` | Password reset mail |
 | `TMDB_API_KEY`, `OMDB_API_KEY`, `OPENSUBTITLES_API_KEY` | Film data, ratings and subtitles (free keys) |
 | `VITE_API_URL` | API origin when the web app is hosted on another domain |

@@ -6,7 +6,7 @@ import { useMe } from '../../auth/useAuth';
 import { ApiClients } from '../profile/ApiClients';
 import { GROUPS, STATUSES, type Endpoint, type Method } from './content';
 
-const ORIGIN = typeof window !== 'undefined' ? window.location.origin : 'https://spd-movies.vercel.app';
+const ORIGIN = typeof window !== 'undefined' ? window.location.origin : 'https://gloam-cinema.vercel.app';
 const BASE = `${ORIGIN}/api/v1`;
 
 const METHOD_TONE: Record<Method, string> = {

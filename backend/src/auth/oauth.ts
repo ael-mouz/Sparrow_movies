@@ -98,7 +98,7 @@ export function oauthRoutes({ env, users, sessions }: OAuthDeps) {
   const r = Router();
   const authenticator = new passport.Passport();
   const secure = env.NODE_ENV === 'production';
-  const callbackBase = `${env.PUBLIC_URL}/api/auth/oauth`;
+  const callbackBase = `${(env.OAUTH_CALLBACK_URL ?? env.PUBLIC_URL).replace(/\/$/, '')}/api/auth/oauth`;
 
   const findOrCreate = (provider: string, profile: Profile) => resolveOAuthUser(users, provider, profile);
 
