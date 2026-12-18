@@ -97,7 +97,7 @@ describe('source parsers', () => {
 
   it('reads a Public Domain Torrents film page and prefers its MP4 torrent', () => {
     const bt = 'http://www.publicdomaintorrents.com/bt/btdownload.php?type=torrent&amp;file=';
-    const html = `<img src="yellow-star.gif"><img src="yellow-star.gif"><img src="grabs/abucketofbloodgrab.JPG">
+    const html = `<img src="yellow-star.gif"><img src="yellow-star.gif"><img src="grabs/hdsale.png"><img src="grabs/abucketofbloodgrab.JPG">
       <a href="${bt}A_Bucket_of_Blood.avi.torrent">AVI</a><a href="${bt}A_Bucket_of_Blood.mp4.torrent">iPod</a>
       <a href="${bt}A_Bucket_of_Blood_PSP.MP4.torrent">PSP</a>`;
     expect(parseMovie(html, { id: '836', title: 'A Bucket of Blood' })).toEqual(

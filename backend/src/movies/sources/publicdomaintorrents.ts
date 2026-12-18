@@ -47,7 +47,8 @@ export function parseMovie(html: string, entry: ListEntry): SourceMovie | null {
   );
   const torrentUrl = pickTorrent(torrents);
   if (!torrentUrl) return null;
-  const cover = /<img[^>]+src=["']?([^"'\s>]*grabs\/[^"'\s>]+)/i.exec(html)?.[1];
+  // the film's still; the site's own banners (hdsale.png) live in the same folder
+  const cover = [...html.matchAll(/<img[^>]+src=["']?([^"'\s>]*grabs\/[^"'\s>]+)/gi)].map((m) => m[1]!).find((src) => !/hdsale|sale\.|banner/i.test(src));
   const { title, year } = splitTitleYear(entry.title);
   return {
     source: 'publicdomaintorrents',
