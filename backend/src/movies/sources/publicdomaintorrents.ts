@@ -26,7 +26,7 @@ const decodeEntities = (s: string) =>
 /** Every film link on a category page, in page order, once each. */
 export function parseCategory(html: string): ListEntry[] {
   const seen = new Map<string, ListEntry>();
-  for (const m of html.matchAll(/href="[^"]*nshowmovie\.html\?movieid=(\d+)"[^>]*>([^<]{1,200})</gi)) {
+  for (const m of html.matchAll(/href=["']?[^"'\s>]*nshowmovie\.html\?movieid=(\d+)["']?[^>]*>\s*(?:<(?:font|b|strong|span)[^>]*>\s*)*([^<]{1,200})</gi)) {
     const id = m[1]!;
     const title = decodeEntities(m[2]!).trim();
     if (title && !seen.has(id)) seen.set(id, { id, title });
@@ -42,12 +42,12 @@ function pickTorrent(urls: string[]): string | null {
 
 /** Reads one film page. Returns null when the page has no torrent. */
 export function parseMovie(html: string, entry: ListEntry): SourceMovie | null {
-  const torrents = [...html.matchAll(/href="([^"]*btdownload\.php\?type=torrent&(?:amp;)?file=[^"]+\.torrent)"/gi)].map((m) =>
+  const torrents = [...html.matchAll(/href=["']?([^"'\s>]*btdownload\.php\?type=torrent&(?:amp;)?file=[^"'\s>]+?\.torrent)["'\s>]/gi)].map((m) =>
     decodeEntities(m[1]!),
   );
   const torrentUrl = pickTorrent(torrents);
   if (!torrentUrl) return null;
-  const cover = /<img[^>]+src="([^"]*grabs\/[^"]+)"/i.exec(html)?.[1];
+  const cover = /<img[^>]+src=["']?([^"'\s>]*grabs\/[^"'\s>]+)/i.exec(html)?.[1];
   const { title, year } = splitTitleYear(entry.title);
   return {
     source: 'publicdomaintorrents',
@@ -77,13 +77,16 @@ export class PublicDomainTorrentsSource implements MovieSource {
 
   private async entries(): Promise<ListEntry[]> {
     if (this.list && Date.now() - this.list.at < LIST_TTL_MS) return this.list.entries;
-    const entries = parseCategory(await get(`${BASE}/nshowcat.html?category=ALL`));
+    const html = await get(`${BASE}/nshowcat.html?category=ALL`);
+    const entries = parseCategory(html);
+    if (entries.length === 0) throw new Error(`no film links on the list page (${html.length} bytes)`);
     this.list = { at: Date.now(), entries };
     return entries;
   }
 
   private async details(entries: ListEntry[]): Promise<SourceMovie[]> {
     const out: SourceMovie[] = [];
+    let failure: string | null = null;
     // a few at a time, so the old site is not hammered
     for (let i = 0; i < entries.length; i += 4) {
       const batch = await Promise.all(
@@ -93,13 +96,15 @@ export class PublicDomainTorrentsSource implements MovieSource {
             const movie = parseMovie(await get(`${BASE}/nshowmovie.html?movieid=${e.id}`), e);
             this.movies.set(e.id, movie);
             return movie;
-          } catch {
+          } catch (err) {
+            failure = (err as Error).message;
             return null;
           }
         }),
       );
       for (const m of batch) if (m) out.push(m);
     }
+    if (out.length === 0 && entries.length > 0) throw new Error(`no torrent on ${entries.length} film pages${failure ? ` (${failure})` : ''}`);
     return out;
   }
 
