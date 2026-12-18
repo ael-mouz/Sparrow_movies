@@ -66,7 +66,7 @@ Browse new releases and free classics, stream full films straight from BitTorren
 ```mermaid
 flowchart LR
   B[Browser<br/>React 19 + Vite] -->|/api via rewrite| V[Vercel<br/>static app]
-  B -->|video, Socket.IO| A[Express 5 API<br/>Railway]
+  B -->|video, Socket.IO| A[Express 5 API<br/>Render]
   V --> A
   A --> P[(PostgreSQL<br/>Neon)]
   A --> T[Own BitTorrent client<br/>trackers + peer wire]
@@ -88,7 +88,7 @@ flowchart LR
 | API | Node 22, Express 5, zod, Passport (42, GitHub), Socket.IO, nodemailer |
 | Data | PostgreSQL 16 with `pg` and plain SQL migrations |
 | Media | Own BitTorrent client, ffmpeg, WebVTT subtitles |
-| Hosting | Vercel (web app), Railway (API), Neon (database), Resend (mail), all on free plans |
+| Hosting | Vercel (web app), Render (API), Neon (database), Resend (mail), all on free plans |
 | Quality | Vitest, ESLint, `tsc --strict`, GitHub Actions on every push |
 
 ## Run it locally
