@@ -34,6 +34,8 @@ const schema = z.object({
   SMTP_PORT: z.coerce.number().int().positive().default(1025),
   SMTP_USER: optional,
   SMTP_PASS: optional,
+  /** when set, mail goes through Resend's HTTPS API instead of SMTP */
+  RESEND_API_KEY: optional,
   MAIL_FROM: z.string().default('Gloam <no-reply@gloam.local>'),
 });
 
